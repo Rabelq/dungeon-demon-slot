@@ -1,0 +1,133 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://hideout/atlas_window.gd" id="1"]
+[ext_resource type="Script" path="res://hideout/atlas_view.gd" id="2"]
+
+[node name="AtlasWindow" type="ColorRect"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.04, 0.015, 0.03, 0.7)
+script = ExtResource("1")
+
+[node name="Center" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Panel" type="PanelContainer" parent="Center"]
+layout_mode = 2
+
+[node name="Box" type="VBoxContainer" parent="Center/Panel"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Header" type="HBoxContainer" parent="Center/Panel/Box"]
+layout_mode = 2
+theme_override_constants/separation = 20
+
+[node name="Title" type="Label" parent="Center/Panel/Box/Header"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.949, 0.722, 0.294, 1)
+theme_override_font_sizes/font_size = 30
+text = "Атлас"
+
+[node name="Progress" type="Label" parent="Center/Panel/Box/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 18
+
+[node name="ResetButton" type="Button" parent="Center/Panel/Box/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+flat = true
+theme_override_font_sizes/font_size = 14
+
+[node name="CloseAtlas" type="Button" parent="Center/Panel/Box/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Закрыть"
+
+[node name="Row" type="HBoxContainer" parent="Center/Panel/Box"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="View" type="Control" parent="Center/Panel/Box/Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(790, 565)
+layout_mode = 2
+clip_contents = true
+script = ExtResource("2")
+
+[node name="Side" type="VBoxContainer" parent="Center/Panel/Box/Row"]
+custom_minimum_size = Vector2(400, 0)
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="MapName" type="Label" parent="Center/Panel/Box/Row/Side"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 28
+autowrap_mode = 3
+
+[node name="MapTier" type="Label" parent="Center/Panel/Box/Row/Side"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+
+[node name="MapAbout" type="Label" parent="Center/Panel/Box/Row/Side"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+
+[node name="MapState" type="Label" parent="Center/Panel/Box/Row/Side"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.8, 0.7, 0.68, 1)
+theme_override_font_sizes/font_size = 18
+autowrap_mode = 3
+
+[node name="Tar" type="VBoxContainer" parent="Center/Panel/Box/Row/Side"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="TarCount" type="Label" parent="Center/Panel/Box/Row/Side/Tar"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.85, 0.66, 1, 1)
+theme_override_font_sizes/font_size = 18
+
+[node name="Mods" type="Label" parent="Center/Panel/Box/Row/Side/Tar"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+autowrap_mode = 3
+
+[node name="Buttons" type="HBoxContainer" parent="Center/Panel/Box/Row/Side/Tar"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="SmearButton" type="Button" parent="Center/Panel/Box/Row/Side/Tar/Buttons"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="WashButton" type="Button" parent="Center/Panel/Box/Row/Side/Tar/Buttons"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Смыть"
+
+[node name="Gap" type="Control" parent="Center/Panel/Box/Row/Side"]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+
+[node name="OpenButton" type="Button" parent="Center/Panel/Box/Row/Side"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 64)
+layout_mode = 2
+theme_override_font_sizes/font_size = 22

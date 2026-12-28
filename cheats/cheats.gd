@@ -41,6 +41,7 @@ func _ready() -> void:
 	for counter: Dictionary in counters.counters:
 		if counter.field in GameState:
 			_add_counter(counter)
+	_add_atlas()
 	_add_upgrades()
 	_add_heroes()
 	_add_boosts()
@@ -89,6 +90,22 @@ func _add_counter(counter: Dictionary) -> void:
 
 func _change(field: String, amount: int) -> void:
 	GameState.set(field, GameState.get(field) + amount if amount else 0)
+	Events.state_changed.emit()
+
+
+func _add_atlas() -> void:
+	var row := _row("Атлас")
+	_add(row, "Атлас", "Открыть т4", _pass_maps.bind(3))
+	_add(row, "Атлас", "Пройти всё", _pass_maps.bind(99))
+	_add(row, "Атлас", "Закрыть всё", _pass_maps.bind(0))
+
+
+## Засчитать карты до этого тира включительно, остальные закрыть.
+func _pass_maps(tier: int) -> void:
+	GameState.maps_done.clear()
+	for map: Dictionary in Data.atlas.maps:
+		if map.tier <= tier:
+			GameState.maps_done.append(map.id)
 	Events.state_changed.emit()
 
 

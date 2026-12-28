@@ -14,6 +14,9 @@ const CHEATS := "res://cheats/cheats.gd"  ## Твикер. Нет папки, н
 
 
 func _ready() -> void:
+	# Сохраняет только настоящая игра. Автотесты и тестовые сцены чужой прогресс не трогают.
+	if get_tree().current_scene == self:
+		add_child(SaveFile.new())
 	%VersionLabel.text = "v" + str(ProjectSettings.get_setting("application/config/version"))
 	start_button.pressed.connect(GameState.start_wave)
 	speed_button.toggled.connect(func(_fast: bool) -> void: _refresh())
