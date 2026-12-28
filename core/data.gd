@@ -6,6 +6,7 @@ var boosts: Dictionary
 var enemies: Dictionary
 var waves: Dictionary
 var slot: Dictionary
+var hideout: Dictionary
 
 
 func _ready() -> void:
@@ -14,6 +15,7 @@ func _ready() -> void:
 	enemies = _load("res://monsters/data/enemies.json")
 	waves = _load("res://monsters/data/waves.json")
 	slot = _load("res://slot/data/slot.json")
+	hideout = _load("res://hideout/data/hideout.json")
 
 
 func hero(id: String) -> Dictionary:

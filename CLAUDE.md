@@ -10,6 +10,7 @@ Godot 4.8, GDScript, 2D. Тексты в игре, комментарии и к�
 | `slot/` | задача «Слот» |
 | `monsters/` | задача «Монстры» |
 | `squad/` | задача «Отряд» |
+| `hideout/` | задача «Хайдаут» |
 
 Чужие папки не трогать. Нужна правка в базе: сделать её отдельным изменением, чтобы она попала во все ветки.
 
@@ -20,7 +21,8 @@ Godot 4.8, GDScript, 2D. Тексты в игре, комментарии и к�
 | Кто | Сигнал | Слушает |
 | --- | --- | --- |
 | Слот | `hero_rolled(hero_id, stars, rarity)`, `boost_rolled(boost_id)` | отряд |
-| База | `run_started`, `wave_started`, `wave_ended`, `run_ended`, `state_changed` | все |
+| Хайдаут | `map_entered(difficulty)`, герой вошёл в портал | база |
+| База | `hideout_entered`, `run_started`, `wave_started`, `wave_ended`, `run_ended`, `state_changed` | все |
 | Монстры | `enemy_died(enemy_id, gold)` | база, отряд |
 | Монстры | `wave_cleared(wave)`, один раз, когда пали все враги волны | база |
 | Отряд | `main_hero_died` | база |
@@ -29,13 +31,17 @@ Godot 4.8, GDScript, 2D. Тексты в игре, комментарии и к�
 - Герои и враги наследуют `Fighter`: переопределять `_choose_target()` и `_act()`.
 - Числа только в `data/*.json`, не в коде. Доступ через `Data`.
 - Золото волны (`gold` в `waves.json`) делится на всех её врагов, сумма за победу на первой сложности ровно 100.
-- `Main` подключает `slot.tscn`, `shop.tscn`, `monsters.tscn`, `squad.tscn`, `squad_panel.tscn`. Имена и корневые узлы сохранять.
+- Игра начинается в хайдауте и возвращается туда через `GameState.enter_hideout()`, фаза `HIDEOUT`.
+- Хайдаут подключает `shop.tscn` в окно Механика.
+- `Main` подключает `hideout.tscn`, `slot.tscn`, `monsters.tscn`, `squad.tscn`, `squad_panel.tscn`. Имена и корневые узлы сохранять.
 
 ## Что заглушка
 
 - `slot/slot.gd`: случайный герой с одной звездой вместо поля 3×3. Поля `epic_guarantee`, `line_stars`, `boost_symbols_needed` в данных уже есть, но не используются.
 - `monsters/monsters.gd`: один враг на волну. Крупье ослаблен константой `STUB_BOSS_STRENGTH`, её надо убрать, когда отряд и монстры станут настоящими.
 - `squad/squad.gd`: обычный удар без умений, Бармен не лечит, слияния нет (лишний герой вытесняет самого слабого), усиления только копятся.
+
+- `hideout/`: Ювелир (самоцветы, вещи) и Коллекционер (орбы, сундуки) только показывают текст `soon` из `hideout.json`. Мап-девайс вместо атласа даёт выбор из `difficulties`.
 
 ## Проверка перед каждым коммитом
 

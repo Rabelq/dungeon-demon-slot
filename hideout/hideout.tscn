@@ -1,0 +1,117 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://hideout/hideout.gd" id="1"]
+[ext_resource type="Script" path="res://hideout/room.gd" id="2"]
+[ext_resource type="PackedScene" path="res://slot/shop.tscn" id="3"]
+
+[node name="Hideout" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("1")
+
+[node name="Room" type="Node2D" parent="."]
+script = ExtResource("2")
+
+[node name="Things" type="Node2D" parent="."]
+y_sort_enabled = true
+
+[node name="Title" type="Label" parent="."]
+layout_mode = 0
+offset_left = 60.0
+offset_top = 14.0
+offset_right = 360.0
+offset_bottom = 48.0
+theme_override_font_sizes/font_size = 24
+text = "Хайдаут"
+
+[node name="Gold" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 920.0
+offset_top = 14.0
+offset_right = 1220.0
+offset_bottom = 48.0
+theme_override_colors/font_color = Color(0.949, 0.722, 0.294, 1)
+theme_override_font_sizes/font_size = 24
+horizontal_alignment = 2
+
+[node name="Hint" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 140.0
+offset_top = 682.0
+offset_right = 1140.0
+offset_bottom = 712.0
+theme_override_colors/font_outline_color = Color(0.086, 0.043, 0.071, 1)
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 18
+horizontal_alignment = 1
+
+[node name="Window" type="ColorRect" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.04, 0.015, 0.03, 0.6)
+
+[node name="Center" type="CenterContainer" parent="Window"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Panel" type="PanelContainer" parent="Window/Center"]
+custom_minimum_size = Vector2(680, 0)
+layout_mode = 2
+
+[node name="Box" type="VBoxContainer" parent="Window/Center/Panel"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Header" type="HBoxContainer" parent="Window/Center/Panel/Box"]
+layout_mode = 2
+
+[node name="WindowTitle" type="Label" parent="Window/Center/Panel/Box/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.949, 0.722, 0.294, 1)
+theme_override_font_sizes/font_size = 30
+
+[node name="CloseButton" type="Button" parent="Window/Center/Panel/Box/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Закрыть"
+
+[node name="WindowLine" type="Label" parent="Window/Center/Panel/Box"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.8, 0.7, 0.68, 1)
+theme_override_font_sizes/font_size = 18
+autowrap_mode = 3
+
+[node name="WindowGold" type="Label" parent="Window/Center/Panel/Box"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+
+[node name="Shop" parent="Window/Center/Panel/Box" instance=ExtResource("3")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Maps" type="VBoxContainer" parent="Window/Center/Panel/Box"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Soon" type="Label" parent="Window/Center/Panel/Box"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+autowrap_mode = 3

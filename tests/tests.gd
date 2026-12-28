@@ -11,6 +11,7 @@ func _ready() -> void:
 	_test_numbers()
 	_test_slot_rules()
 	await _test_test_scenes()
+	await _test_hideout()
 	await _test_full_runs()
 	print("Итог: ошибок нет" if _failures == 0 else "Итог: ошибок %d" % _failures)
 	get_tree().quit(mini(_failures, 1))
@@ -81,6 +82,87 @@ func _test_test_scenes() -> void:
 	_reset_progress()
 
 
+func _test_hideout() -> void:
+	print("Хайдаут")
+	var main: Node = load("res://core/main.tscn").instantiate()
+	add_child(main)
+	var hideout: Hideout = main.hideout
+	check(hideout.visible and not main.map_screen.visible, "игра начинается в хайдауте")
+	for spot in hideout.spots:
+		if spot == hideout.portal:
+			continue
+		hideout.go_to(spot)
+		await _walk(hideout)
+		check(hideout.window.visible and hideout.get_node("%WindowTitle").text == spot.info.title, "герой дошёл, открылось окно: " + spot.info.title)
+		hideout.window.hide()
+
+	# Из любой точки дорога не проходит сквозь предметы.
+	var clear := true
+	for i in 300:
+		var at := Vector2(randf_range(0, 1280), randf_range(0, 720))
+		hideout.hero.walk_to(at)
+		while hideout.hero.is_walking():
+			hideout.hero._process(1.0 / 60)
+			clear = clear and _near_walkable(hideout.room, hideout.hero.position)
+	check(clear, "герой обходит препятствия")
+
+	await _press(KEY_D, 400)
+	check(hideout.room.is_walkable(hideout.hero.position) and hideout.hero.position.x > 1150, "WASD доводит до стены и не дальше")
+
+	GameState.gold = 100
+	Events.state_changed.emit()
+	hideout.open(hideout.spots[1])
+	hideout.get_node("%Shop")._buttons["spin_1"].pressed.emit()
+	check(GameState.gold == 20 and "spin_1" in GameState.upgrades, "у Механика куплено улучшение за 80")
+	hideout.window.hide()
+
+	check(not hideout.portal.visible, "до выбора карты портала нет")
+	hideout.choose_map(1)
+	hideout.go_to(hideout.portal)
+	await _walk(hideout)
+	check(GameState.phase == GameState.Phase.PREP and GameState.difficulty == 1, "портал ведёт на выбранную карту")
+	check(main.map_screen.visible and not hideout.visible, "на карте хайдаут скрыт")
+	check(GameState.spins == 7, "купленная крутка работает на карте")
+
+	main.speed_button.button_pressed = true
+	GameState.start_wave()
+	await get_tree().physics_frame
+	check(Engine.time_scale == 2.0, "на карте скорость ×2")
+	GameState.enter_hideout()
+	check(hideout.visible and Engine.time_scale == 1.0 and not hideout.portal.visible, "из боя можно уйти в хайдаут")
+	main.speed_button.button_pressed = false
+	main.free()
+	_reset_progress()
+
+
+func _walk(hideout: Hideout) -> void:
+	for i in 600:
+		if hideout.window.visible or not hideout.visible:
+			return
+		await get_tree().process_frame
+
+
+func _press(key: Key, frames: int) -> void:
+	var event := InputEventKey.new()
+	event.physical_keycode = key
+	event.pressed = true
+	Input.parse_input_event(event)
+	for i in frames:
+		await get_tree().process_frame
+	event = event.duplicate()
+	event.pressed = false
+	Input.parse_input_event(event)
+	await get_tree().process_frame
+
+
+## Между соседними клетками дорога может чуть срезать угол, это не считается.
+func _near_walkable(room: HideoutRoom, at: Vector2) -> bool:
+	for shift: Vector2 in [Vector2.ZERO, Vector2(8, 0), Vector2(-8, 0), Vector2(0, 8), Vector2(0, -8)]:
+		if room.is_walkable(at + shift):
+			return true
+	return false
+
+
 func _test_full_runs() -> void:
 	print("Карта целиком")
 	var main: Node = load("res://core/main.tscn").instantiate()
@@ -106,10 +188,10 @@ func _test_full_runs() -> void:
 	await _play(main, false)
 	check(GameState.phase == GameState.Phase.RESULT and not GameState.victory, "без круток карта проиграна")
 	check(GameState.run_gold > 0, "после поражения часть золота осталась")
-	main._show_shop()
+	GameState.enter_hideout()
 	main._new_run(0)
 	await get_tree().process_frame
-	check(GameState.wave == 1 and GameState.squad.is_empty() and not main.shop_screen.visible, "новая карта начинается с чистого листа")
+	check(GameState.wave == 1 and GameState.squad.is_empty() and not main.hideout.visible, "новая карта начинается с чистого листа")
 	check(get_tree().get_nodes_in_group("heroes").size() == 1, "на поле один главный герой")
 
 	GameState.start_wave()
@@ -123,7 +205,7 @@ func _test_full_runs() -> void:
 func _play(main: Node, with_spins: bool) -> void:
 	while GameState.phase == GameState.Phase.PREP:
 		while with_spins and GameState.can_spin():
-			main.get_node("Slot").spin()
+			main.get_node("Map/Slot").spin()
 		GameState.start_wave()
 		await _wait_for_wave()
 		if GameState.phase == GameState.Phase.BATTLE:

@@ -1,7 +1,7 @@
 extends Node
-## Состояние игры и ход карты: подготовка, волна, итог.
+## Состояние игры и ход карты: хайдаут, подготовка, волна, итог.
 
-enum Phase { PREP, BATTLE, RESULT }
+enum Phase { PREP, BATTLE, RESULT, HIDEOUT }
 
 var phase := Phase.PREP
 var difficulty := 0
@@ -27,6 +27,13 @@ func _ready() -> void:
 
 func last_wave() -> int:
 	return Data.waves.waves.size()
+
+
+## Возврат в хайдаут. Если карта ещё шла, она брошена, а заработанное золото остаётся.
+func enter_hideout() -> void:
+	phase = Phase.HIDEOUT
+	Events.hideout_entered.emit()
+	Events.state_changed.emit()
 
 
 func start_run(new_difficulty: int) -> void:

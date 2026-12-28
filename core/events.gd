@@ -7,6 +7,7 @@ signal hero_rolled(hero_id: String, stars: int, rarity: String)
 signal boost_rolled(boost_id: String)
 
 # База сообщает, слушают все.
+signal hideout_entered
 signal run_started
 signal wave_started(wave: int)
 signal wave_ended(wave: int)
@@ -18,6 +19,9 @@ signal wave_cleared(wave: int)
 
 # Отряд сообщает, слушает база.
 signal main_hero_died
+
+# Хайдаут сообщает, слушает база: герой вошёл в портал.
+signal map_entered(difficulty: int)
 
 # База сообщает: изменилось что-то в GameState (золото, крутки, отряд, усиления, фаза).
 signal state_changed

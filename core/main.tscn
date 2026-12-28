@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://core/main.gd" id="1"]
 [ext_resource type="PackedScene" path="res://core/arena.tscn" id="2"]
 [ext_resource type="PackedScene" path="res://slot/slot.tscn" id="3"]
-[ext_resource type="PackedScene" path="res://slot/shop.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://hideout/hideout.tscn" id="4"]
 [ext_resource type="PackedScene" path="res://monsters/monsters.tscn" id="5"]
 [ext_resource type="PackedScene" path="res://squad/squad.tscn" id="6"]
 [ext_resource type="PackedScene" path="res://squad/squad_panel.tscn" id="7"]
@@ -15,7 +15,14 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 script = ExtResource("1")
 
-[node name="TopBar" type="HBoxContainer" parent="."]
+[node name="Map" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="TopBar" type="HBoxContainer" parent="Map"]
 layout_mode = 0
 offset_left = 16.0
 offset_top = 10.0
@@ -23,53 +30,58 @@ offset_right = 1264.0
 offset_bottom = 54.0
 theme_override_constants/separation = 16
 
-[node name="WaveLabel" type="Label" parent="TopBar"]
+[node name="WaveLabel" type="Label" parent="Map/TopBar"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 20
 
-[node name="GoldLabel" type="Label" parent="TopBar"]
+[node name="GoldLabel" type="Label" parent="Map/TopBar"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.949, 0.722, 0.294, 1)
 theme_override_font_sizes/font_size = 20
 
-[node name="SpeedButton" type="Button" parent="TopBar"]
+[node name="SpeedButton" type="Button" parent="Map/TopBar"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(150, 0)
 layout_mode = 2
 toggle_mode = true
 text = "Скорость ×1"
 
-[node name="RestartButton" type="Button" parent="TopBar"]
+[node name="RestartButton" type="Button" parent="Map/TopBar"]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Начать заново"
 
-[node name="VersionLabel" type="Label" parent="TopBar"]
+[node name="LeaveButton" type="Button" parent="Map/TopBar"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "В хайдаут"
+
+[node name="VersionLabel" type="Label" parent="Map/TopBar"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.75, 0.66, 0.68, 1)
 theme_override_font_sizes/font_size = 13
 
-[node name="Slot" parent="." instance=ExtResource("3")]
+[node name="Slot" parent="Map" instance=ExtResource("3")]
 layout_mode = 0
 offset_left = 16.0
 offset_top = 72.0
 offset_right = 376.0
 offset_bottom = 704.0
 
-[node name="Arena" parent="." instance=ExtResource("2")]
+[node name="Arena" parent="Map" instance=ExtResource("2")]
 position = Vector2(392, 72)
 
-[node name="Monsters" parent="." node_paths=PackedStringArray("arena") instance=ExtResource("5")]
+[node name="Monsters" parent="Map" node_paths=PackedStringArray("arena") instance=ExtResource("5")]
 arena = NodePath("../Arena")
 
-[node name="Squad" parent="." node_paths=PackedStringArray("arena") instance=ExtResource("6")]
+[node name="Squad" parent="Map" node_paths=PackedStringArray("arena") instance=ExtResource("6")]
 arena = NodePath("../Arena")
 
-[node name="StartButton" type="Button" parent="."]
+[node name="StartButton" type="Button" parent="Map"]
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 960.0
@@ -79,17 +91,17 @@ offset_bottom = 540.0
 theme_override_font_sizes/font_size = 22
 text = "Начать волну 1"
 
-[node name="SquadZone" type="PanelContainer" parent="."]
+[node name="SquadZone" type="PanelContainer" parent="Map"]
 layout_mode = 0
 offset_left = 392.0
 offset_top = 576.0
 offset_right = 1264.0
 offset_bottom = 704.0
 
-[node name="SquadPanel" parent="SquadZone" instance=ExtResource("7")]
+[node name="SquadPanel" parent="Map/SquadZone" instance=ExtResource("7")]
 layout_mode = 2
 
-[node name="ResultScreen" type="ColorRect" parent="."]
+[node name="ResultScreen" type="ColorRect" parent="Map"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 1
@@ -98,80 +110,40 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 color = Color(0.04, 0.015, 0.03, 0.8)
 
-[node name="Center" type="CenterContainer" parent="ResultScreen"]
+[node name="Center" type="CenterContainer" parent="Map/ResultScreen"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 
-[node name="Panel" type="PanelContainer" parent="ResultScreen/Center"]
+[node name="Panel" type="PanelContainer" parent="Map/ResultScreen/Center"]
 custom_minimum_size = Vector2(460, 0)
 layout_mode = 2
 
-[node name="Box" type="VBoxContainer" parent="ResultScreen/Center/Panel"]
+[node name="Box" type="VBoxContainer" parent="Map/ResultScreen/Center/Panel"]
 layout_mode = 2
 theme_override_constants/separation = 20
 
-[node name="ResultTitle" type="Label" parent="ResultScreen/Center/Panel/Box"]
+[node name="ResultTitle" type="Label" parent="Map/ResultScreen/Center/Panel/Box"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.949, 0.722, 0.294, 1)
 theme_override_font_sizes/font_size = 38
 horizontal_alignment = 1
 
-[node name="ResultText" type="Label" parent="ResultScreen/Center/Panel/Box"]
+[node name="ResultText" type="Label" parent="Map/ResultScreen/Center/Panel/Box"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 20
 horizontal_alignment = 1
 
-[node name="ToShopButton" type="Button" parent="ResultScreen/Center/Panel/Box"]
+[node name="ToHideoutButton" type="Button" parent="Map/ResultScreen/Center/Panel/Box"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 60)
 layout_mode = 2
 theme_override_font_sizes/font_size = 22
-text = "В магазин"
+text = "В хайдаут"
 
-[node name="ShopScreen" type="ColorRect" parent="."]
+[node name="Hideout" parent="." instance=ExtResource("4")]
 unique_name_in_owner = true
-visible = false
 layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-color = Color(0.04, 0.015, 0.03, 0.8)
-
-[node name="Center" type="CenterContainer" parent="ShopScreen"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-
-[node name="Panel" type="PanelContainer" parent="ShopScreen/Center"]
-custom_minimum_size = Vector2(680, 0)
-layout_mode = 2
-
-[node name="Box" type="VBoxContainer" parent="ShopScreen/Center/Panel"]
-layout_mode = 2
-theme_override_constants/separation = 16
-
-[node name="Title" type="Label" parent="ShopScreen/Center/Panel/Box"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.949, 0.722, 0.294, 1)
-theme_override_font_sizes/font_size = 30
-text = "Улучшения автомата"
-horizontal_alignment = 1
-
-[node name="ShopGold" type="Label" parent="ShopScreen/Center/Panel/Box"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_font_sizes/font_size = 20
-horizontal_alignment = 1
-
-[node name="Shop" parent="ShopScreen/Center/Panel/Box" instance=ExtResource("4")]
-layout_mode = 2
-
-[node name="NewRunButtons" type="HBoxContainer" parent="ShopScreen/Center/Panel/Box"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_constants/separation = 12

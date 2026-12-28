@@ -1,0 +1,187 @@
+class_name Hideout
+extends Control
+## Хайдаут: место между картами. Герой ходит, у NPC улучшения, мап-девайс открывает портал.
+## Портал посылает Events.map_entered, дальше карту запускает база.
+
+const MOVE_KEYS := {
+	KEY_W: Vector2.UP, KEY_UP: Vector2.UP, KEY_S: Vector2.DOWN, KEY_DOWN: Vector2.DOWN,
+	KEY_A: Vector2.LEFT, KEY_LEFT: Vector2.LEFT, KEY_D: Vector2.RIGHT, KEY_RIGHT: Vector2.RIGHT,
+}
+
+@onready var room: HideoutRoom = $Room
+@onready var things: Node2D = $Things
+@onready var hint: Label = %Hint
+@onready var window: Control = %Window
+
+var hero := HideoutWalker.new()
+var device := MapDevice.new()
+var portal := HideoutPortal.new()
+var spots: Array[HideoutSpot] = []
+
+var _goal: HideoutSpot  ## К кому герой идёт после клика.
+var _held := false  ## Кнопку мыши держат: герой идёт за курсором.
+var _held_at := Vector2.INF
+
+
+func _ready() -> void:
+	for id: String in Data.hideout.spots:
+		_add_spot(device if id == "device" else HideoutNpc.new(), id, Data.hideout.spots[id])
+	_add_spot(portal, "portal", Data.hideout.portal)
+	hero.room = room
+	hero.arrived.connect(_on_arrived)
+	things.add_child(hero)
+	for i in Data.waves.difficulties.size():
+		var button := Button.new()
+		button.text = _map_text(i)
+		button.custom_minimum_size = Vector2(0, 72)
+		button.pressed.connect(choose_map.bind(i))
+		%Maps.add_child(button)
+	%CloseButton.pressed.connect(window.hide)
+	window.gui_input.connect(_on_window_input)
+	Events.hideout_entered.connect(_enter)
+	Events.state_changed.connect(_refresh)
+	_enter()
+
+
+func open(spot: HideoutSpot) -> void:
+	hero.stop()
+	_goal = null
+	if spot == portal:
+		portal.hide()
+		device.active = false
+		Events.map_entered.emit(portal.difficulty)
+		return
+	%WindowTitle.text = spot.info.title
+	%WindowLine.text = spot.info.line
+	%WindowGold.visible = spot.id == "mechanic"
+	%Shop.visible = spot.id == "mechanic"
+	%Maps.visible = spot == device
+	%Soon.visible = spot.info.has("soon")
+	%Soon.text = spot.info.get("soon", "")
+	window.show()
+
+
+func choose_map(difficulty: int) -> void:
+	window.hide()
+	device.active = true
+	portal.open(difficulty)
+
+
+## Место, до которого герой уже дотягивается.
+func near_spot() -> HideoutSpot:
+	var best: HideoutSpot = null
+	var best_distance: float = Data.hideout.interact_distance
+	for spot in spots:
+		var distance := hero.position.distance_to(spot.approach())
+		if spot.visible and distance < best_distance:
+			best = spot
+			best_distance = distance
+	return best
+
+
+func go_to(spot: HideoutSpot) -> void:
+	_goal = spot
+	hero.walk_to(spot.approach())
+
+
+func _add_spot(spot: HideoutSpot, id: String, info: Dictionary) -> void:
+	spot.setup(id, info)
+	spots.append(spot)
+	things.add_child(spot)
+
+
+func _enter() -> void:
+	hero.stop()
+	hero.position = HideoutRoom.point(Data.hideout.hero.start)
+	_goal = null
+	_held = false
+	portal.hide()
+	device.active = false
+	window.hide()
+	_refresh()
+
+
+func _refresh() -> void:
+	%Gold.text = "Золото: %d" % GameState.gold
+	%WindowGold.text = %Gold.text
+
+
+func _process(delta: float) -> void:
+	if not is_visible_in_tree() or window.visible:
+		return
+	var direction := Vector2.ZERO
+	for key: Key in MOVE_KEYS:
+		if Input.is_physical_key_pressed(key):
+			direction += MOVE_KEYS[key]
+	if direction != Vector2.ZERO:
+		_goal = null
+		_held = false
+		hero.step(direction, delta)
+	var mouse := get_local_mouse_position()
+	_held = _held and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+	if _held and mouse.distance_to(_held_at) > 8:
+		_held_at = mouse
+		hero.walk_to(mouse)
+
+	if portal.visible and hero.position.distance_to(portal.position) < Data.hideout.portal_enter_distance:
+		open(portal)
+		return
+	var near := near_spot()
+	var hovered := _spot_at(mouse)
+	for spot in spots:
+		spot.highlighted = spot == hovered or spot == near
+	if near != null:
+		hint.text = "E: " + near.info.action
+	elif portal.visible:
+		hint.text = "Портал открыт, заходи"
+	else:
+		hint.text = "Клик или WASD: идти. Клик по персонажу или рулетке: подойти и открыть"
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not is_visible_in_tree():
+		return
+	if event is InputEventKey and event.pressed and not event.echo:
+		if window.visible:
+			if event.physical_keycode in [KEY_ESCAPE, KEY_E]:
+				window.hide()
+		elif event.physical_keycode == KEY_E and near_spot() != null:
+			open(near_spot())
+	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT and not window.visible:
+		var at: Vector2 = make_input_local(event).position
+		var spot := _spot_at(at)
+		if spot != null:
+			_held = false
+			go_to(spot)
+		else:
+			_goal = null
+			_held = true
+			_held_at = at
+			hero.walk_to(at)
+
+
+func _on_arrived() -> void:
+	if _goal != null:
+		open(_goal)
+
+
+func _on_window_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed:
+		window.hide()
+
+
+func _spot_at(at: Vector2) -> HideoutSpot:
+	for spot in spots:
+		if spot.is_under(at):
+			return spot
+	return null
+
+
+func _map_text(difficulty: int) -> String:
+	var level: Dictionary = Data.waves.difficulties[difficulty]
+	var changes: Array[String] = []
+	for change: Array in [["здоровье врагов", level.hp], ["урон врагов", level.damage], ["золото", level.gold]]:
+		if change[1] != 1:
+			changes.append("%s %+d%%" % [change[0], roundi((change[1] - 1) * 100)])
+	var about := "обычные враги" if changes.is_empty() else ", ".join(changes)
+	return "%s, волн: %d\n%s" % [level.name, GameState.last_wave(), about]
