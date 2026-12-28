@@ -16,4 +16,3 @@ position = Vector2(16, 72)
 
 [node name="Monsters" parent="." node_paths=PackedStringArray("arena") instance=ExtResource("3")]
 arena = NodePath("../Arena")
-boss_strength = 1.0

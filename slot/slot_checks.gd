@@ -76,7 +76,7 @@ func _check_machine(tests: Node, check: Callable) -> void:
 	heroes.clear()
 	slot.start_spin()
 	slot.start_spin()
-	check.call(GameState.spins == 5, "двойной вызов тратит одну крутку")
+	check.call(GameState.spins == 1, "двойной вызов тратит одну крутку")
 	GameState.start_run(0)
 	for frame in 200:
 		await tests.get_tree().process_frame

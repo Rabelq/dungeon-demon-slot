@@ -1,6 +1,6 @@
 {
-  "start_spins": 6,
-  "spins_per_wave": 1,
+  "start_spins": 2,
+  "spins_per_wave": 2,
   "epic_guarantee": 10,
   "line_stars": 2,
   "boost_symbols_needed": 2,

@@ -202,7 +202,7 @@ func _refresh() -> void:
 			spin_button.text = "Сначала выбери героя"
 			spin_button.disabled = true
 		_:
-			spin_button.text = "Крутить (осталось %d)" % GameState.spins
+			spin_button.text = "Крутить (осталось %d)" % GameState.spins if GameState.spins > 0 else "За волну дадут круток: %d" % Data.slot.spins_per_wave
 			spin_button.disabled = not GameState.can_spin()
 	var left := int(Data.slot.epic_guarantee) - _dry_spins
 	pool_note.text = "Следующая рамка точно эпическая" if left == 1 else "Круток до гарантии эпической рамки: %d" % left

@@ -130,23 +130,27 @@ func _test_ogre() -> void:
 
 func _test_croupier() -> void:
 	print("Крупье")
+	var total := 0
+	for group: Array in Data.waves.waves[9].enemies:
+		total += int(group[1])
+	var reserve := int(Data.enemies.croupier.rage_reserve)
 	for overkill in [false, true]:
 		_begin(10, 0, 0)
 		for i in 4:
 			_dummy(Vector2(2, i * 2))
-		await _wait(12)
+		await _wait(32)
 		var alive := get_tree().get_nodes_in_group("enemies")
 		var bosses := alive.filter(func(enemy: Fighter) -> bool: return enemy is Croupier)
-		check(bosses.size() == 1 and alive.size() == 5, "сначала с боссом четыре жука, четыре в резерве")
+		check(bosses.size() == 1 and alive.size() == total - reserve, "вышли все, кроме резерва")
 		var boss: Fighter = bosses[0]
 		if overkill:
 			boss.take_damage(1000000)
 			await _wait(2)
-			check(get_tree().get_nodes_in_group("enemies").size() == 8, "убит одним ударом, резерв всё равно вышел")
+			check(get_tree().get_nodes_in_group("enemies").size() == total - 1, "убит одним ударом, резерв всё равно вышел")
 		else:
 			boss.take_damage(boss.max_hp * 0.6)
 			await _wait(2)
-			check(boss.angry and get_tree().get_nodes_in_group("enemies").size() == 9, "на половине здоровья ускорился и позвал резерв")
+			check(boss.angry and get_tree().get_nodes_in_group("enemies").size() == total, "на половине здоровья ускорился и позвал резерв")
 			var unhurt := get_tree().get_nodes_in_group("heroes").filter(func(hero: Fighter) -> bool: return hero.hp == hero.max_hp)
 			check(unhurt.is_empty(), "карты и ставки достают весь отряд")
 		for enemy: Fighter in get_tree().get_nodes_in_group("enemies"):

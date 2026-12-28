@@ -1,0 +1,71 @@
+extends Node
+## Прогон баланса: бот проходит карту много раз настоящим слотом, отрядом и монстрами.
+## godot --headless --fixed-fps 60 res://tests/balance.tscn -- runs=20 difficulty=0 seed=1 bought=0
+## career=1: бот копит золото и после каждой карты покупает улучшения, первая победа кончает прогон.
+## Любое число из слота можно подменить: start_spins=2 spins_per_wave=2
+
+var _args := { "runs": 20, "difficulty": 0, "seed": 1, "bought": 0, "career": 0 }
+var _merges := 0
+var _merge_waves: Array[int] = []
+
+
+func _ready() -> void:
+	for arg in OS.get_cmdline_user_args():
+		var pair := arg.split("=")
+		_args[pair[0]] = pair[1].to_float()
+	for key: String in _args:
+		if Data.slot.has(key):
+			Data.slot[key] = _args[key]
+	seed(int(_args.seed))
+	for i in int(_args.bought):
+		GameState.upgrades.append(Data.slot.upgrades[i].id)
+	var main: Node = load("res://core/main.tscn").instantiate()
+	add_child(main)
+	var slot: Node = main.get_node("Map/Slot")
+	var wins := 0
+	var ends := {}
+	var gold := 0
+	for run in int(_args.runs):
+		main._new_run(int(_args.difficulty))
+		var before := _merges
+		while GameState.phase == GameState.Phase.PREP:
+			while GameState.can_spin():
+				var units := GameState.squad.size()
+				var full := units == int(Data.heroes.squad_limit)
+				slot.spin()
+				var came := maxi(1, slot.result.lines.size())
+				if GameState.squad.size() < units + came and not full:
+					_merges += 1
+					if _merges == before + 1:
+						_merge_waves.append(GameState.wave)
+			_give_boosts()
+			GameState.start_wave()
+			while GameState.phase == GameState.Phase.BATTLE:
+				await get_tree().physics_frame
+		wins += int(GameState.victory)
+		gold += GameState.run_gold
+		var end := "победа" if GameState.victory else str(GameState.wave)
+		ends[end] = ends.get(end, 0) + 1
+		if _args.career:
+			for upgrade: Dictionary in Data.slot.upgrades:
+				GameState.buy_upgrade(upgrade.id)
+			print("ИТОГ карта %d: %s, золота %d, улучшений %d" % [run + 1, end, GameState.run_gold, GameState.upgrades.size()])
+			if GameState.victory:
+				break
+	var with_merge := _merge_waves.size()
+	var first := 0.0
+	for wave in _merge_waves:
+		first += wave
+	print("ИТОГ побед %d из %d, концы %s, золота %.0f, карт со слиянием %d, первое слияние в среднем перед волной %.1f, слияний %d" % [
+		wins, _args.runs, ends, gold / float(_args.runs), with_merge, first / maxi(with_merge, 1), _merges])
+	get_tree().quit()
+
+
+## Как обычный игрок: усиление самому звёздному бойцу.
+func _give_boosts() -> void:
+	var best := 0
+	for i in GameState.squad.size():
+		if GameState.squad[i].stars > GameState.squad[best].stars:
+			best = i
+	while Squad.give_boost(0, best):
+		pass

@@ -2,12 +2,7 @@ class_name Monsters
 extends Node
 ## Выпускает врагов волны группами, делит между ними золото и сообщает, когда пали все.
 
-## Отряд пока заглушка: без слияния, умений и усилений полный Крупье непобедим.
-## Число из enemies.json не тронуто. Убрать, когда отряд станет настоящим.
-const STUB_BOSS_STRENGTH := 0.4
-
 @export var arena: Arena
-@export var boss_strength := STUB_BOSS_STRENGTH
 
 var _queue: Array[Dictionary] = []  ## Кто ещё выйдет: { id, at, y }. at в секундах от начала волны.
 var _reserve: Array[Dictionary] = []  ## Ждут, пока их позовёт босс.
@@ -80,11 +75,7 @@ func _call_reserve() -> void:
 
 
 func _stats(id: String) -> Dictionary:
-	var stats := Data.enemy_stats(id, GameState.wave, GameState.difficulty)
-	if stats.get("boss", false):
-		stats.hp *= boss_strength
-		stats.damage *= boss_strength
-	return stats
+	return Data.enemy_stats(id, GameState.wave, GameState.difficulty)
 
 
 func _on_enemy_died(enemy: Fighter) -> void:
