@@ -1,0 +1,23 @@
+extends Node
+## Договор между частями игры. Части общаются только этими сигналами.
+## Менять список сигналов можно только в базе (папка core).
+
+# Слот сообщает, слушает отряд.
+signal hero_rolled(hero_id: String, stars: int, rarity: String)
+signal boost_rolled(boost_id: String)
+
+# База сообщает, слушают все.
+signal run_started
+signal wave_started(wave: int)
+signal wave_ended(wave: int)
+signal run_ended(victory: bool)
+
+# Монстры сообщают, слушают база и отряд.
+signal enemy_died(enemy_id: String, gold: int)
+signal wave_cleared(wave: int)
+
+# Отряд сообщает, слушает база.
+signal main_hero_died
+
+# База сообщает: изменилось что-то в GameState (золото, крутки, отряд, усиления, фаза).
+signal state_changed

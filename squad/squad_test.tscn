@@ -1,0 +1,26 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://squad/squad_test.gd" id="1"]
+[ext_resource type="PackedScene" path="res://core/arena.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://squad/squad.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://squad/squad_panel.tscn" id="4"]
+
+[node name="SquadTest" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("1")
+
+[node name="Arena" parent="." instance=ExtResource("2")]
+position = Vector2(16, 40)
+
+[node name="Squad" parent="." node_paths=PackedStringArray("arena") instance=ExtResource("3")]
+arena = NodePath("../Arena")
+
+[node name="SquadPanel" parent="." instance=ExtResource("4")]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 560.0
+offset_right = 860.0
+offset_bottom = 664.0

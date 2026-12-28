@@ -1,0 +1,39 @@
+{
+  "scaling": {
+    "star_multiplier": 2.4,
+    "max_stars": 4,
+    "merge_count": 3,
+    "rarity_multiplier": { "common": 1.0, "rare": 1.4, "epic": 2.0 }
+  },
+  "squad_limit": 8,
+  "main_hero": {
+    "name": "Главный герой", "role": "main", "shape": "crown", "color": "#f2b84b",
+    "hp": 500, "damage": 18, "attack_interval": 1.0, "range": 1.5, "speed": 1.2
+  },
+  "heroes": {
+    "bouncer": {
+      "name": "Вышибала", "role": "tank", "about": "Держит врагов впереди", "shape": "square", "color": "#4f8fd9",
+      "hp": 260, "damage": 10, "attack_interval": 1.0, "range": 1.0, "speed": 1.4
+    },
+    "cardsharp": {
+      "name": "Картёжник", "role": "ranged", "about": "Бросает карты в одну цель издалека", "shape": "diamond", "color": "#e8e0f5",
+      "hp": 80, "damage": 16, "attack_interval": 0.9, "range": 6.0, "speed": 1.2
+    },
+    "pyromancer": {
+      "name": "Пиромант", "role": "mage", "about": "Бьёт по площади", "shape": "triangle", "color": "#ff7a33",
+      "hp": 70, "damage": 12, "attack_interval": 1.5, "range": 5.0, "speed": 1.2, "splash_radius": 1.5
+    },
+    "bartender": {
+      "name": "Бармен", "role": "support", "about": "Лечит самого раненого", "shape": "circle", "color": "#4fc48a",
+      "hp": 90, "damage": 0, "heal": 14, "attack_interval": 1.5, "range": 5.0, "speed": 1.2
+    },
+    "executioner": {
+      "name": "Палач", "role": "finisher", "about": "Двойной урон по раненым и боссам", "shape": "hexagon", "color": "#c23b5a",
+      "hp": 130, "damage": 34, "attack_interval": 1.6, "range": 1.0, "speed": 1.4, "execute_multiplier": 2.0, "execute_below_hp": 0.5
+    },
+    "trickster": {
+      "name": "Шулер", "role": "loot", "about": "Приносит золото за убийства", "shape": "star", "color": "#b06cf0",
+      "hp": 80, "damage": 11, "attack_interval": 1.0, "range": 4.0, "speed": 1.2, "gold_per_kill": 1
+    }
+  }
+}

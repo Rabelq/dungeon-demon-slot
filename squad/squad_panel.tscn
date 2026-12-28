@@ -1,0 +1,7 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://squad/squad_panel.gd" id="1"]
+
+[node name="SquadPanel" type="Control"]
+custom_minimum_size = Vector2(840, 104)
+script = ExtResource("1")

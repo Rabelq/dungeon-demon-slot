@@ -1,0 +1,66 @@
+name: Сборка
+
+on:
+  push:
+    branches: ["**"]
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+env:
+  GODOT: 4.8-stable
+  TEMPLATES: 4.8.stable
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Поставить Godot
+        run: |
+          base="https://github.com/godotengine/godot/releases/download/$GODOT"
+          mkdir -p ~/godot && cd ~/godot
+          curl -fsSLO "$base/Godot_v${GODOT}_linux.x86_64.zip"
+          curl -fsSLO "$base/Godot_v${GODOT}_export_templates.tpz"
+          curl -fsSL "$base/SHA512-SUMS.txt" | sha512sum --ignore-missing -c
+          unzip -q "Godot_v${GODOT}_linux.x86_64.zip"
+          sudo mv "Godot_v${GODOT}_linux.x86_64" /usr/local/bin/godot
+          target="$HOME/.local/share/godot/export_templates/$TEMPLATES"
+          mkdir -p "$target"
+          unzip -qj "Godot_v${GODOT}_export_templates.tpz" \
+            templates/version.txt templates/macos.zip \
+            templates/windows_release_x86_64.exe templates/web_nothreads_release.zip -d "$target"
+          rm ./*.tpz
+
+      - name: Автопроверки
+        run: |
+          set -o pipefail
+          godot --headless --import
+          timeout 600 godot --headless --fixed-fps 60 res://tests/tests.tscn 2>&1 | tee tests.log
+          ! grep -q "SCRIPT ERROR" tests.log
+
+      - name: Собрать Mac, Windows и браузер
+        run: |
+          mkdir -p build/mac build/windows build/web
+          touch build/.gdignore
+          godot --headless --export-release macOS build/mac/DungeonDemonSlot-mac.zip
+          godot --headless --export-release Windows build/windows/DungeonDemonSlot.exe
+          godot --headless --export-release Web build/web/index.html
+          (cd build/windows && zip -q ../DungeonDemonSlot-windows.zip DungeonDemonSlot.exe)
+          (cd build/web && zip -qr ../DungeonDemonSlot-web.zip .)
+          mv build/mac/DungeonDemonSlot-mac.zip build/
+          ls -l build/*.zip
+          test "$(ls build/*.zip | wc -l)" = 3
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DungeonDemonSlot
+          path: build/*.zip
+
+      - name: Приложить сборки к версии
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" build/*.zip --title "$GITHUB_REF_NAME" --generate-notes

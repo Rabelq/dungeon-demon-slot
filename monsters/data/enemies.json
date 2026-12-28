@@ -1,0 +1,12 @@
+{
+  "beetle": { "name": "Жук", "about": "Быстрый, приходит толпой", "shape": "circle", "color": "#7fae3c", "size": 0.75,
+    "hp": 50, "damage": 8, "attack_interval": 0.8, "range": 0.8, "speed": 1.7 },
+  "spider": { "name": "Паук", "about": "Бьёт издалека", "shape": "star", "color": "#8b6bd6", "size": 0.9,
+    "hp": 90, "damage": 12, "attack_interval": 1.2, "range": 4.0, "speed": 1.0 },
+  "orc": { "name": "Орк", "about": "Крепкий обычный боец", "shape": "square", "color": "#5c9a4a", "size": 1.0,
+    "hp": 200, "damage": 20, "attack_interval": 1.0, "range": 1.0, "speed": 1.0 },
+  "ogre": { "name": "Огр", "about": "Медленный, много здоровья и сильный удар", "shape": "hexagon", "color": "#c98a4b", "size": 1.35,
+    "hp": 575, "damage": 45, "attack_interval": 1.8, "range": 1.0, "speed": 0.6 },
+  "croupier": { "name": "Крупье", "about": "Босс десятой волны", "shape": "crown", "color": "#e0303c", "size": 1.8, "boss": true,
+    "hp": 5600, "damage": 156, "attack_interval": 1.5, "range": 1.5, "speed": 0.6 }
+}
