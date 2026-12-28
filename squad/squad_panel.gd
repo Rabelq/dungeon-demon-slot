@@ -120,6 +120,9 @@ func _draw_card(index: int) -> void:
 	var copies := Squad.copies(unit)
 	if copies > 1 and Squad.can_merge(unit):
 		draw_string(font, card.position + Vector2(6, 16), "%d/%d" % [copies, Data.heroes.scaling.merge_count], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("f2b84b"))
+	if unit.has("fallen"):
+		draw_rect(card, Color("160b12", 0.65))
+		draw_string(font, card.position + Vector2(0, 50), "Пал", center, CARD.x, 18, Color("ff6a5a"))
 	for i in unit.boosts.size():
 		Hero.draw_boost(self, unit.boosts[i], card.position + Vector2(CARD.x - 11, 12 + i * 16), 6)
 

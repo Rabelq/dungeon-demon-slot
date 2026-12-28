@@ -2,7 +2,8 @@ extends Node
 ## Прогон баланса: бот проходит карту много раз настоящим слотом, отрядом и монстрами.
 ## godot --headless --fixed-fps 60 res://tests/balance.tscn -- runs=20 difficulty=0 seed=1 bought=0
 ## career=1: бот копит золото и после каждой карты покупает улучшения, первая победа кончает прогон.
-## Любое число из слота можно подменить: start_spins=2 spins_per_wave=2
+## Любое число из слота можно подменить: start_spins=2 spins_per_wave=2,
+## а ещё charge_first, charge_growth (крутки за убийства), hp_growth, damage_growth (рост врагов), dice (урон костей)
 
 const BOT_SPIN_DELAY := 2.5  ## Секунд на нажатие и вращение барабанов.
 const BOT_THROW_DELAY := 1.0
@@ -23,6 +24,11 @@ func _ready() -> void:
 	for key: String in _args:
 		if Data.slot.has(key):
 			Data.slot[key] = _args[key]
+	for path: Array in [["charge_first", Data.slot.charge, "first"], ["charge_growth", Data.slot.charge, "growth"],
+			["hp_growth", Data.waves.growth_per_wave, "hp"], ["damage_growth", Data.waves.growth_per_wave, "damage"],
+			["dice", Data.heroes.main_hero.dice, "damage_per_pip"]]:
+		if _args.has(path[0]):
+			path[1][path[2]] = _args[path[0]]
 	seed(int(_args.seed))
 	for i in int(_args.bought):
 		GameState.upgrades.append(Data.slot.upgrades[i].id)

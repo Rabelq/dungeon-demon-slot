@@ -58,10 +58,10 @@ static func merge(arena: Arena, from: Array, to: Vector2, stats: Dictionary, rim
 ## Герой падает на поле: столб света и круг показывают куда, видно и в толпе.
 static func drop(arena: Arena, at: Vector2, stats: Dictionary, rim: Color, time: float) -> void:
 	_add(arena, at, time, func(canvas: SquadEffect, t: float) -> void:
-		var light := rim.lightened(0.35)
+		var light := rim.lerp(Color("fff0bd"), 0.55)
 		var top := -at.y - 10
-		canvas.draw_rect(Rect2(-34, top, 68, -top + 20), Color(light, 0.28 * t))
-		canvas.draw_rect(Rect2(-12, top, 24, -top + 20), Color(light, 0.35 * t))
+		canvas.draw_rect(Rect2(-34, top, 68, -top + 20), Color(light, 0.15 + 0.3 * t))
+		canvas.draw_rect(Rect2(-12, top, 24, -top + 20), Color(light, 0.2 + 0.4 * t))
 		canvas.draw_circle(Vector2(0, 14), 70 - 40 * t, Color(light, 0.12 + 0.2 * t))
 		canvas.draw_arc(Vector2(0, 14), 70 - 40 * t, 0, TAU, 40, light, 4, true)
 		Figure.draw(canvas, stats, Vector2(0, (top - 40) * (1 - t * t)), Fighter.RADIUS * 1.2, rim))
@@ -77,7 +77,7 @@ static func gather(arena: Arena, from: Array, to: Vector2, stats: Dictionary, ri
 
 static func landing(arena: Arena, at: Vector2, size: float, rim: Color) -> void:
 	_add(arena, at, 0.45, func(canvas: SquadEffect, t: float) -> void:
-		var light := rim.lightened(0.5)
+		var light := rim.lerp(Color("fff0bd"), 0.6)
 		canvas.draw_circle(Vector2.ZERO, size * sqrt(t), Color(light, 0.4 * (1 - t)))
 		canvas.draw_arc(Vector2.ZERO, size * sqrt(t), 0, TAU, 48, Color(light, 1 - t), 7 * (1 - t) + 1, true))
 

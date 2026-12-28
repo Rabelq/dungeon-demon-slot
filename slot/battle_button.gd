@@ -8,7 +8,7 @@ var _time := 0.0
 
 func _ready() -> void:
 	pressed.connect(slot.press_spin)
-	Events.state_changed.connect(_refresh)
+	Events.state_changed.connect(_refresh)  # Скрытая кнопка кадров не получает.
 	_refresh()
 
 
@@ -27,6 +27,7 @@ func _refresh() -> void:
 
 func _process(delta: float) -> void:
 	_time += delta
+	_refresh()
 	queue_redraw()
 
 

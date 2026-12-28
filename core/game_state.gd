@@ -17,7 +17,7 @@ var slot_busy := false  ## Барабаны крутятся или игрок �
 var gold := 0
 var upgrades: Array[String] = []
 
-# Меняет только отряд. Боец: { id, stars, rarity, boosts }.
+# Меняет только отряд. Боец: { id, stars, rarity, boosts }, павший в этой волне ещё и fallen.
 var squad: Array[Dictionary] = []
 var boost_stock: Array[String] = []
 

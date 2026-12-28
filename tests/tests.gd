@@ -47,7 +47,7 @@ func _test_numbers() -> void:
 		check(symbol == "boost" or Data.heroes.heroes.has(symbol), "символ %s есть среди героев" % symbol)
 	check(is_equal_approx(Data.hero_stats("bouncer", 2, "epic").hp, 260 * 2.4 * 2), "звезда и редкость умножают здоровье")
 	check(is_equal_approx(Data.enemy_stats("croupier", 10, 0).hp, 5600), "у Крупье 5600 здоровья на 10 волне")
-	check(is_equal_approx(Data.enemy_stats("orc", 3, 1).hp, 200 * 1.13 * 1.13 * 1.45), "враги растут по волнам и сложности")
+	check(is_equal_approx(Data.enemy_stats("orc", 3, 1).hp, 200 * 1.16 * 1.16 * 1.45), "враги растут по волнам и сложности")
 
 
 func _test_slot_rules() -> void:
@@ -225,7 +225,7 @@ func _test_battle_spins() -> void:
 	for i in 4:
 		check(GameState.spins == 0, "убийств %d, крутки ещё нет" % i)
 		Events.enemy_died.emit("beetle", 0)
-	check(GameState.spins == 1 and GameState.charge == 0 and GameState.charge_need() == 6, "4 убийства дали крутку, на следующую нужно 6")
+	check(GameState.spins == 1 and GameState.charge == 0 and GameState.charge_need() == 7, "4 убийства дали крутку, на следующую нужно 7")
 
 	await _press(KEY_SPACE, 1)
 	check(slot.state == slot.State.SPINNING and GameState.phase == GameState.Phase.BATTLE, "пробел крутит слот прямо в бою")
@@ -258,14 +258,14 @@ func _test_battle_spins() -> void:
 	_field("trickster")[0].hp = 30
 	_field("bouncer")[0].take_damage(100000)
 	await _frames(30)
-	check(_field("bouncer").size() == 1, "один Вышибала пал")
+	check(_field("bouncer").size() == 1 and GameState.squad[0].has("fallen"), "один Вышибала пал, это видно на карточке")
 	Events.hero_rolled.emit("pyromancer", 1, "common")
 	await _frames(60)
 	check(_field("bouncer").size() == 1 and _field("pyromancer").size() == 1, "новичок упал, павший сам не встаёт")
 	Events.hero_rolled.emit("bouncer", 1, "common")
 	await _frames(60)
 	var merged := _field("bouncer")
-	check(merged.size() == 1 and merged[0].stars == 2 and merged[0].hp == merged[0].max_hp, "слияние с павшим вернуло одного целого Вышибалу с двумя звёздами")
+	check(merged.size() == 1 and merged[0].stars == 2 and merged[0].hp == merged[0].max_hp and not GameState.squad.any(func(unit: Dictionary) -> bool: return unit.has("fallen")), "слияние с павшим вернуло одного целого Вышибалу с двумя звёздами")
 	check(_field("trickster")[0].hp == 30, "остальные дерутся с тем же здоровьем")
 
 	# Падение бьёт и расталкивает врагов.

@@ -117,7 +117,7 @@ func _land(unit: Dictionary, at: Vector2) -> void:
 	var hero := _place_unit(unit, at)
 	SquadEffect.landing(arena, at, drop.radius * Arena.CELL, hero.rim)
 	var stars := ", звёзд %d" % unit.stars if unit.stars > 1 else ""
-	SquadEffect.popup(arena, at, "%s в бою%s!" % [hero.stats.name, stars], hero.rim.lightened(0.45), 24, 1.6)
+	SquadEffect.popup(arena, at, "%s в бою%s!" % [hero.stats.name, stars], hero.rim.lerp(Color("fff0bd"), 0.6), 26, 1.6)
 	if arena.is_visible_in_tree():
 		_sounds.land.play()
 	arena.shake(4)
@@ -136,6 +136,7 @@ func _merge(spots: Array[Vector2]) -> Array[Array]:
 		var first := group[0]
 		var result: Dictionary = GameState.squad[first].duplicate(true)
 		result.stars += 1
+		result.erase("fallen")
 		var from: Array = [spots[first]]
 		for i in range(group.size() - 1, 0, -1):
 			var other := group[i]
@@ -242,12 +243,16 @@ func _deploy() -> void:
 	main.died.connect(func(_hero: Fighter) -> void: Events.main_hero_died.emit())
 	var spots := _formation()
 	for i in GameState.squad.size():
+		GameState.squad[i].erase("fallen")
 		_place_unit(GameState.squad[i], spots[i])
 
 
 func _place_unit(unit: Dictionary, at: Vector2) -> Hero:
 	var hero := _place(unit.id, Data.hero_stats(unit.id, unit.stars, unit.rarity), unit.boosts, at)
 	hero.unit = unit
+	hero.died.connect(func(_hero: Fighter) -> void:
+		unit.fallen = true
+		Events.state_changed.emit())
 	hero.stars = unit.stars
 	hero.rim = Data.rarity_color(unit.rarity)
 	return hero
