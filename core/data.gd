@@ -50,6 +50,8 @@ func enemy_stats(id: String, wave: int, difficulty: int) -> Dictionary:
 		stats[key] = stats[key] * level[key]
 		if not stats.get("boss", false):
 			stats[key] = stats[key] * pow(waves.growth_per_wave[key], wave - 1)
+	stats.speed *= level.get("speed", 1.0)
+	stats.attack_interval /= level.get("attack_speed", 1.0)
 	return stats
 
 
@@ -66,14 +68,33 @@ func map_id(difficulty: int) -> String:
 	return "" if difficulty < _first_map_level else atlas.maps[difficulty - _first_map_level].id
 
 
+## Пересчитать карту атласа: тир, её собственные надбавки и усиления из дёгтя.
+func set_map_level(id: String, mods: Array) -> void:
+	var map: Dictionary = atlas.maps[map_level(id) - _first_map_level]
+	var level := { "name": "%s, тир %d" % [map.name, map.tier], "speed": 1.0, "attack_speed": 1.0, "spins": 0, "tar": 0 }
+	if not mods.is_empty():
+		level.name += " +%d" % mods.size()
+	for key: String in atlas.growth_per_tier:
+		level[key] = pow(atlas.growth_per_tier[key], map.tier - 1) * map.get(key, 1.0)
+	var active: Array = atlas.mods.filter(func(mod: Dictionary) -> bool: return mod.id in mods)
+	# Проценты разных усилений складываются: +25% и +25% дают +50%.
+	for key in ["hp", "damage", "gold", "speed", "attack_speed"]:
+		var bonus := 0.0
+		for mod: Dictionary in active:
+			bonus += mod.get(key, 1.0) - 1
+		level[key] *= 1 + bonus
+	for mod: Dictionary in active:
+		for key in ["spins", "tar"]:
+			level[key] += int(mod.get(key, 0))
+	waves.difficulties[map_level(id)] = level
+
+
 ## Карты атласа встают в конец списка сложностей, поэтому монстрам и волнам не нужно о них знать.
 func _add_map_levels() -> void:
 	_first_map_level = waves.difficulties.size()
+	waves.difficulties.resize(_first_map_level + atlas.maps.size())
 	for map: Dictionary in atlas.maps:
-		var level := { "name": "%s, тир %d" % [map.name, map.tier] }
-		for key: String in atlas.growth_per_tier:
-			level[key] = pow(atlas.growth_per_tier[key], map.tier - 1) * map.get(key, 1.0)
-		waves.difficulties.append(level)
+		set_map_level(map.id, [])
 
 
 func rarity_color(rarity: String) -> Color:

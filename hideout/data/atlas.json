@@ -2,6 +2,16 @@
   "start": "back_door",
   "growth_per_tier": { "hp": 1.25, "damage": 1.15, "gold": 1.15 },
   "tier_colors": ["#e8dccb", "#8fd0ff", "#f2c04b", "#ff8a3c", "#ff4a5c"],
+  "tar": { "from_tier": 4, "price": 1, "max_mods": 3, "per_win": [0, 0, 1, 2, 3] },
+  "mods": [
+    { "id": "hide", "name": "Толстая шкура", "hp": 1.3, "gold": 1.25 },
+    { "id": "claws", "name": "Острые когти", "damage": 1.25, "gold": 1.25 },
+    { "id": "haste", "name": "Горящие пятки", "speed": 1.3, "gold": 1.2 },
+    { "id": "frenzy", "name": "Бешеный ритм", "attack_speed": 1.25, "gold": 1.25 },
+    { "id": "stingy", "name": "Жадный автомат", "spins": -1, "gold": 1.4 },
+    { "id": "all_in", "name": "Ва-банк", "hp": 1.4, "damage": 1.25, "gold": 1.7 },
+    { "id": "vein", "name": "Дегтярная жила", "hp": 1.2, "damage": 1.2, "tar": 2 }
+  ],
   "maps": [
     { "id": "back_door", "name": "Чёрный ход", "tier": 1, "at": [395, 275], "opens": ["cellar", "kitchen", "laundry"] },
     { "id": "cellar", "name": "Винный погреб", "tier": 1, "at": [275, 215], "opens": ["wardrobe", "bar"], "hp": 1.1, "gold": 1.05 },

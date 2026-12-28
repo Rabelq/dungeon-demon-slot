@@ -21,6 +21,7 @@ var spots: Array[HideoutSpot] = []
 
 var _goal: HideoutSpot  ## К кому герой идёт после клика.
 var _fresh_maps: Array[String] = []  ## Открылись после последней победы, игрок их ещё не видел.
+var _won_tar := 0  ## Дёготь за последнюю победу, для подсказки.
 var _held := false  ## Кнопку мыши держат: герой идёт за курсором.
 var _held_at := Vector2.INF
 
@@ -52,6 +53,7 @@ func open(spot: HideoutSpot) -> void:
 	if spot == device:
 		atlas.open(_fresh_maps)
 		_fresh_maps = []
+		_won_tar = 0
 		return
 	%WindowTitle.text = spot.info.title
 	%WindowLine.text = spot.info.line
@@ -104,12 +106,15 @@ func _enter() -> void:
 	device.active = false
 	window.hide()
 	atlas.hide()
+	Atlas.refresh_levels()
 	_refresh()
 
 
 func _refresh() -> void:
-	%Gold.text = "Золото: %d" % GameState.gold
-	%WindowGold.text = %Gold.text
+	%WindowGold.text = "Золото: %d" % GameState.gold
+	%Gold.text = %WindowGold.text
+	if GameState.tar > 0:
+		%Gold.text = "Дёготь: %d   %s" % [GameState.tar, %Gold.text]
 
 
 func _process(delta: float) -> void:
@@ -140,8 +145,8 @@ func _process(delta: float) -> void:
 		hint.text = "E: " + near.info.action
 	elif portal.visible:
 		hint.text = "Портал открыт, заходи"
-	elif not _fresh_maps.is_empty():
-		hint.text = "Открылись новые карты: " + ", ".join(_fresh_maps.map(func(id: String) -> String: return Atlas.map(id).name))
+	elif not _fresh_maps.is_empty() or _won_tar > 0:
+		hint.text = _news()
 	else:
 		hint.text = "Клик или WASD: идти. Клик по персонажу или рулетке: подойти и открыть"
 
@@ -175,7 +180,20 @@ func _gui_input(event: InputEvent) -> void:
 func _on_run_ended(victory: bool) -> void:
 	var id := Data.map_id(GameState.difficulty)
 	if victory and id != "":
+		_won_tar = Atlas.tar_for_win(id)
+		GameState.tar += _won_tar
 		_fresh_maps = Atlas.complete(id)
+		Atlas.wash(id)
+
+
+## Что принесла последняя победа.
+func _news() -> String:
+	var parts: Array[String] = []
+	if _won_tar > 0:
+		parts.append("Адский дёготь: +%d" % _won_tar)
+	if not _fresh_maps.is_empty():
+		parts.append("Открылись карты: " + ", ".join(_fresh_maps.map(func(id: String) -> String: return Atlas.map(id).name)))
+	return ". ".join(parts)
 
 
 func _on_arrived() -> void:

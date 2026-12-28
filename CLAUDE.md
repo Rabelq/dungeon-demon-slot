@@ -34,6 +34,7 @@ Godot 4.8, GDScript, 2D. Тексты в игре, комментарии и к�
 - Игра начинается в хайдауте и возвращается туда через `GameState.enter_hideout()`, фаза `HIDEOUT`.
 - Карты атласа лежат в `hideout/data/atlas.json`. `Data` дописывает их в конец `waves.difficulties`, поэтому `GameState.difficulty` может быть картой атласа: `Data.map_level(id)`, `Data.map_id(номер)`.
 - Золото, улучшения и пройденные карты сохраняет `core/save_file.gd` в `user://save.json`. Новое, что копится между картами, добавлять и туда.
+- Адский дёготь (`GameState.tar`) даёт карте т4+ случайные усиления (`GameState.map_mods`, список `mods` в `atlas.json`). После любых изменений вызвать `Atlas.refresh_levels()`. Числа врагов брать через `Data.enemy_stats()`, иначе усиления не подействуют.
 - Хайдаут подключает `shop.tscn` в окно Механика.
 - `Main` подключает `hideout.tscn`, `slot.tscn`, `monsters.tscn`, `squad.tscn`, `squad_panel.tscn`. Имена и корневые узлы сохранять.
 

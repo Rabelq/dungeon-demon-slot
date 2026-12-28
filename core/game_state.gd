@@ -14,6 +14,8 @@ var victory := false
 var gold := 0
 var upgrades: Array[String] = []
 var maps_done: Array[String] = []  ## Пройденные карты атласа.
+var tar := 0  ## Адский дёготь, им мажут карты.
+var map_mods: Dictionary = {}  ## Намазанные карты: { карта: [усиления] }.
 
 # Меняет только отряд. Боец: { id, stars, rarity, boosts }.
 var squad: Array[Dictionary] = []
@@ -41,6 +43,8 @@ func reset_progress() -> void:
 	gold = 0
 	upgrades.clear()
 	maps_done.clear()
+	tar = 0
+	map_mods.clear()
 	Events.state_changed.emit()
 
 
@@ -55,6 +59,7 @@ func start_run(new_difficulty: int) -> void:
 	spins = int(Data.slot.start_spins)
 	for upgrade in owned_upgrades("spins"):
 		spins += int(upgrade.value)
+	spins = maxi(spins + int(Data.waves.difficulties[difficulty].get("spins", 0)), 1)
 	Events.run_started.emit()
 	Events.state_changed.emit()
 

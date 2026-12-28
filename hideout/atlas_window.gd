@@ -14,6 +14,8 @@ func _ready() -> void:
 	view.picked.connect(select)
 	open_button.pressed.connect(func() -> void: map_chosen.emit(view.selected))
 	%CloseAtlas.pressed.connect(hide)
+	%SmearButton.pressed.connect(_on_smear)
+	%WashButton.pressed.connect(_on_wash)
 	%ResetButton.pressed.connect(_on_reset)
 	gui_input.connect(_on_outside_input)
 	visibility_changed.connect(_disarm_reset)
@@ -31,6 +33,7 @@ func select(id: String) -> void:
 	var map := Atlas.map(id)
 	var open := Atlas.is_open(id)
 	%Progress.text = "Пройдено карт: %d из %d" % [GameState.maps_done.size(), Atlas.maps().size()]
+	_show_tar(map)
 	%MapName.text = map.name
 	%MapTier.text = "Тир %d" % map.tier
 	%MapTier.add_theme_color_override("font_color", Atlas.color(int(map.tier)))
@@ -54,7 +57,47 @@ func _about(map: Dictionary) -> String:
 	for change: Array in [["Здоровье врагов", level.hp], ["Урон врагов", level.damage], ["Золото", level.gold]]:
 		var percent := roundi((change[1] - 1) * 100)
 		lines.append("%s: %s" % [change[0], "обычное" if percent == 0 and change[0] != "Урон врагов" else "обычный" if percent == 0 else "%+d%%" % percent])
+	if Atlas.tar_for_win(map.id) > 0:
+		lines.append("Дёготь за победу: %d" % Atlas.tar_for_win(map.id))
 	return "\n".join(lines)
+
+
+func _show_tar(map: Dictionary) -> void:
+	%Tar.visible = map.tier >= Data.atlas.tar.from_tier
+	var mods := Atlas.mods(map.id)
+	var full: bool = mods.size() >= Data.atlas.tar.max_mods
+	%TarCount.text = "Адский дёготь: %d" % GameState.tar
+	%SmearButton.text = "%s за %d" % ["Перемазать" if full else "Намазать", Data.atlas.tar.price]
+	%SmearButton.disabled = not Atlas.can_smear(map.id)
+	%WashButton.visible = not mods.is_empty()
+	var lines: Array[String] = []
+	for mod: Dictionary in mods:
+		lines.append("%s: %s" % [mod.name, mod_text(mod)])
+	if lines.is_empty():
+		lines.append("Намажь карту, и она получит случайное усиление: играть труднее, награда больше. Усилений бывает до %d, держатся они до победы." % Data.atlas.tar.max_mods)
+	%Mods.text = "\n".join(lines)
+
+
+static func mod_text(mod: Dictionary) -> String:
+	var parts: Array[String] = []
+	for change: Array in [["hp", "здоровье врагов"], ["damage", "урон врагов"], ["speed", "скорость врагов"], ["attack_speed", "частота ударов врагов"], ["gold", "золото"]]:
+		if mod.has(change[0]):
+			parts.append("%s %+d%%" % [change[1], roundi((mod[change[0]] - 1) * 100)])
+	for change: Array in [["spins", "крутки на старте"], ["tar", "дёготь"]]:
+		if mod.has(change[0]):
+			parts.append("%s %+d" % [change[1], mod[change[0]]])
+	return ", ".join(parts)
+
+
+func _on_smear() -> void:
+	if Atlas.smear(view.selected):
+		view.splash(view.selected)
+	select(view.selected)
+
+
+func _on_wash() -> void:
+	Atlas.wash(view.selected)
+	select(view.selected)
 
 
 func _state(map: Dictionary) -> String:
@@ -65,7 +108,7 @@ func _state(map: Dictionary) -> String:
 				sources.append(other.name)
 		return "Чтобы открыть, пройди: " + " или ".join(sources)
 	if Atlas.is_done(map.id):
-		return "Пройдена. Можно зайти ещё раз за золотом"
+		return "Пройдена, можно зайти ещё раз"
 	var next: Array[String] = []
 	for id: String in map.opens:
 		if not Atlas.is_open(id):
@@ -79,6 +122,7 @@ func _on_reset() -> void:
 		%ResetButton.text = "Точно стереть всё?"
 		return
 	GameState.reset_progress()
+	Atlas.refresh_levels()
 	open([])
 
 

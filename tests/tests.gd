@@ -12,6 +12,7 @@ func _ready() -> void:
 	_test_slot_rules()
 	await _test_test_scenes()
 	_test_atlas()
+	_test_tar()
 	_test_save()
 	await _test_hideout()
 	await _test_full_runs()
@@ -104,22 +105,53 @@ func _test_atlas() -> void:
 	_reset_progress()
 
 
+func _test_tar() -> void:
+	print("Адский дёготь")
+	GameState.tar = 5
+	check(not Atlas.smear("back_door"), "карты ниже т4 мазать нельзя")
+	check(not Atlas.smear("vip"), "закрытую карту мазать нельзя")
+	GameState.maps_done.append("poker")
+	var level := Data.map_level("vip")
+	var clean: Dictionary = Data.waves.difficulties[level]
+	for i in 3:
+		Atlas.smear("vip")
+	check(GameState.tar == 2 and Atlas.mods("vip").size() == 3, "три мазка дают три разных усиления")
+	check(Data.waves.difficulties[level].name.ends_with("+3"), "усиления видны в названии")
+	Atlas.smear("vip")
+	check(GameState.tar == 1 and Atlas.mods("vip").size() == 3, "четвёртый мазок меняет набор")
+	Atlas.wash("vip")
+	check(Data.waves.difficulties[level] == clean, "смытая карта снова обычная")
+
+	var before := Data.enemy_stats("orc", 1, level)
+	for mod: Dictionary in Data.atlas.mods:
+		GameState.map_mods["vip"] = [mod.id]
+		Atlas.refresh_levels()
+		var after := Data.enemy_stats("orc", 1, level)
+		var harder: bool = after.hp > before.hp or after.damage > before.damage or after.speed > before.speed or after.attack_interval < before.attack_interval or mod.has("spins")
+		var richer: bool = Data.waves.difficulties[level].gold > clean.gold or Atlas.tar_for_win("vip") > 2
+		check(harder and richer, "%s: труднее и выгоднее" % mod.name)
+	_reset_progress()
+
+
 func _test_save() -> void:
 	print("Сохранение")
 	var path := "user://test_save.json"
 	GameState.gold = 57
 	GameState.upgrades.append("spin_1")
 	GameState.maps_done.append("back_door")
+	GameState.tar = 4
+	GameState.map_mods["vip"] = ["hide", "vein"]
 	SaveFile.write(path)
 	_reset_progress()
 	SaveFile.read(path)
+	check(GameState.tar == 4 and Atlas.mods("vip").size() == 2, "дёготь и намазанные карты вернулись")
 	check(GameState.gold == 57 and GameState.upgrades == (["spin_1"] as Array[String]) and Atlas.is_open("cellar"), "золото, улучшения и атлас вернулись")
 	var file := FileAccess.open(path, FileAccess.WRITE)
-	file.store_string('{"gold": 5, "upgrades": ["старое"], "maps_done": ["нет такой"]}')
+	file.store_string('{"gold": 5, "upgrades": ["старое"], "maps_done": ["нет такой"], "map_mods": {"нет такой": ["hide"], "vip": ["нет такого"]}}')
 	file.close()
 	_reset_progress()
 	SaveFile.read(path)
-	check(GameState.gold == 5 and GameState.upgrades.is_empty() and GameState.maps_done.is_empty(), "то, чего в игре больше нет, пропускается")
+	check(GameState.gold == 5 and GameState.upgrades.is_empty() and GameState.maps_done.is_empty() and Atlas.mods("vip").is_empty(), "то, чего в игре больше нет, пропускается")
 	DirAccess.remove_absolute(path)
 	SaveFile.read(path)
 	_reset_progress()
@@ -194,9 +226,26 @@ func _test_hideout() -> void:
 	await _play(main, false)
 	check(GameState.victory and GameState.run_gold == 100, "первая карта пройдена, 100 золота")
 	GameState.enter_hideout()
+	check(GameState.tar == 0, "на т1 дёготь не падает")
 	hideout.go_to(hideout.device)
 	await _walk(hideout)
 	check(view.fresh.size() == 3 and view.fresh.all(func(id: String) -> bool: return Atlas.map(id).tier == 1), "после победы открылись три соседние карты т1")
+	hideout.atlas.hide()
+
+	GameState.maps_done.append("poker")
+	GameState.map_mods["vip"] = ["stingy", "vein"]
+	Atlas.refresh_levels()
+	main._new_run(Data.map_level("back_door"))
+	var usual := GameState.spins
+	hideout.choose_map("vip")
+	hideout.open(hideout.portal)
+	check(GameState.spins == usual - 1, "«Жадный автомат» забирает крутку")
+	main._new_run(Data.map_level("vip"))
+	for id: String in Data.heroes.heroes:
+		for i in 2:
+			Events.hero_rolled.emit(id, 4, "epic")
+	await _play(main, false)
+	check(GameState.victory and GameState.tar == 4 and Atlas.mods("vip").is_empty(), "победа на намазанной т4: дёготь 2 + 2, карта чистая")
 	main.free()
 	_reset_progress()
 
@@ -300,3 +349,6 @@ func _reset_progress() -> void:
 	GameState.gold = 0
 	GameState.upgrades.clear()
 	GameState.maps_done.clear()
+	GameState.tar = 0
+	GameState.map_mods.clear()
+	Atlas.refresh_levels()
