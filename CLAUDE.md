@@ -43,3 +43,11 @@ Godot 4.8, GDScript, 2D. Тексты в игре, комментарии и к�
     godot --headless --fixed-fps 60 res://tests/tests.tscn
 
 Менять вид: запустить игру и посмотреть на экран. Объединять в `main` только после одобрения Max.
+
+## Показать версию Max в браузере
+
+    mkdir -p build/web && touch build/.gdignore
+    godot --headless --export-release Web build/web/index.html
+    python3 tools/pack_web.py build/web <новая папка в /home/user>
+
+Папку выложить как отдельный артефакт для каждой ветки, чтобы версии не затирали друг друга.
