@@ -200,7 +200,7 @@ func _test_full_runs() -> void:
 		Events.hero_rolled.emit(id, 4, "epic")
 	await _play(main, false)
 	check(GameState.victory and GameState.wave == 10, "сильный отряд проходит все 10 волн")
-	check(GameState.run_gold == 100, "за победу начислено 100 золота")
+	check(GameState.run_gold >= 100, "за победу начислено не меньше 100 золота, Шулер мог добавить")
 	check(GameState.spins == 15, "за карту выдано 15 круток")
 
 	main._new_run(1)
