@@ -147,8 +147,11 @@ func _unhandled_input(event: InputEvent) -> void:
 				window.hide()
 		elif event.physical_keycode == KEY_E and near_spot() != null:
 			open(near_spot())
-	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT and not window.visible:
-		var at: Vector2 = make_input_local(event).position
+
+
+func _gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		var at: Vector2 = event.position
 		var spot := _spot_at(at)
 		if spot != null:
 			_held = false

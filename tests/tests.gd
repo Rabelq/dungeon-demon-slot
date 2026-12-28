@@ -96,6 +96,12 @@ func _test_hideout() -> void:
 		check(hideout.window.visible and hideout.get_node("%WindowTitle").text == spot.info.title, "герой дошёл, открылось окно: " + spot.info.title)
 		hideout.window.hide()
 
+	await _click(hideout.spots[1].position + Vector2(0, -20))
+	await _walk(hideout)
+	check(hideout.window.visible and hideout.get_node("%WindowTitle").text == "Механик", "клик мышью ведёт к Механику")
+	await _click(Vector2(20, 20))
+	check(not hideout.window.visible, "клик мимо закрывает окно")
+
 	# Из любой точки дорога не проходит сквозь предметы.
 	var clear := true
 	for i in 300:
@@ -139,6 +145,17 @@ func _walk(hideout: Hideout) -> void:
 	for i in 600:
 		if hideout.window.visible or not hideout.visible:
 			return
+		await get_tree().process_frame
+
+
+func _click(at: Vector2) -> void:
+	for pressed in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.pressed = pressed
+		event.position = at
+		event.global_position = at
+		get_viewport().push_input(event, true)
 		await get_tree().process_frame
 
 
