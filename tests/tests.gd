@@ -50,7 +50,7 @@ func _test_numbers() -> void:
 		check(symbol == "boost" or Data.heroes.heroes.has(symbol), "символ %s есть среди героев" % symbol)
 	check(is_equal_approx(Data.hero_stats("bouncer", 2, "epic").hp, 260 * 2.4 * 2), "звезда и редкость умножают здоровье")
 	check(is_equal_approx(Data.enemy_stats("croupier", 10, 0).hp, 5600), "у Крупье 5600 здоровья на 10 волне")
-	check(is_equal_approx(Data.enemy_stats("orc", 3, 1).hp, 200 * 1.16 * 1.16 * 1.45), "враги растут по волнам и сложности")
+	check(is_equal_approx(Data.enemy_stats("orc", 3, 1).hp, 200 * 1.18 * 1.18 * 1.45), "враги растут по волнам и сложности")
 
 
 func _test_slot_rules() -> void:

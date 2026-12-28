@@ -54,6 +54,7 @@ func _ready() -> void:
 		gold += GameState.run_gold
 		var end := "победа" if GameState.victory else str(GameState.wave)
 		ends[end] = ends.get(end, 0) + 1
+		print("карта %d: %s" % [run + 1, end])
 		if _args.career:
 			for upgrade: Dictionary in Data.slot.upgrades:
 				GameState.buy_upgrade(upgrade.id)
