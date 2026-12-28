@@ -12,6 +12,7 @@ const MOVE_KEYS := {
 @onready var things: Node2D = $Things
 @onready var hint: Label = %Hint
 @onready var window: Control = %Window
+@onready var atlas: AtlasWindow = %AtlasWindow
 
 var hero := HideoutWalker.new()
 var device := MapDevice.new()
@@ -19,6 +20,7 @@ var portal := HideoutPortal.new()
 var spots: Array[HideoutSpot] = []
 
 var _goal: HideoutSpot  ## К кому герой идёт после клика.
+var _fresh_maps: Array[String] = []  ## Открылись после последней победы, игрок их ещё не видел.
 var _held := false  ## Кнопку мыши держат: герой идёт за курсором.
 var _held_at := Vector2.INF
 
@@ -30,15 +32,11 @@ func _ready() -> void:
 	hero.room = room
 	hero.arrived.connect(_on_arrived)
 	things.add_child(hero)
-	for i in Data.waves.difficulties.size():
-		var button := Button.new()
-		button.text = _map_text(i)
-		button.custom_minimum_size = Vector2(0, 72)
-		button.pressed.connect(choose_map.bind(i))
-		%Maps.add_child(button)
+	atlas.map_chosen.connect(choose_map)
 	%CloseButton.pressed.connect(window.hide)
 	window.gui_input.connect(_on_window_input)
 	Events.hideout_entered.connect(_enter)
+	Events.run_ended.connect(_on_run_ended)
 	Events.state_changed.connect(_refresh)
 	_enter()
 
@@ -51,20 +49,27 @@ func open(spot: HideoutSpot) -> void:
 		device.active = false
 		Events.map_entered.emit(portal.difficulty)
 		return
+	if spot == device:
+		atlas.open(_fresh_maps)
+		_fresh_maps = []
+		return
 	%WindowTitle.text = spot.info.title
 	%WindowLine.text = spot.info.line
 	%WindowGold.visible = spot.id == "mechanic"
 	%Shop.visible = spot.id == "mechanic"
-	%Maps.visible = spot == device
 	%Soon.visible = spot.info.has("soon")
 	%Soon.text = spot.info.get("soon", "")
 	window.show()
 
 
-func choose_map(difficulty: int) -> void:
-	window.hide()
+func choose_map(id: String) -> void:
+	atlas.hide()
 	device.active = true
-	portal.open(difficulty)
+	portal.open(Data.map_level(id))
+
+
+func has_window() -> bool:
+	return window.visible or atlas.visible
 
 
 ## Место, до которого герой уже дотягивается.
@@ -98,6 +103,7 @@ func _enter() -> void:
 	portal.hide()
 	device.active = false
 	window.hide()
+	atlas.hide()
 	_refresh()
 
 
@@ -107,7 +113,7 @@ func _refresh() -> void:
 
 
 func _process(delta: float) -> void:
-	if not is_visible_in_tree() or window.visible:
+	if not is_visible_in_tree() or has_window():
 		return
 	var direction := Vector2.ZERO
 	for key: Key in MOVE_KEYS:
@@ -134,6 +140,8 @@ func _process(delta: float) -> void:
 		hint.text = "E: " + near.info.action
 	elif portal.visible:
 		hint.text = "Портал открыт, заходи"
+	elif not _fresh_maps.is_empty():
+		hint.text = "Открылись новые карты: " + ", ".join(_fresh_maps.map(func(id: String) -> String: return Atlas.map(id).name))
 	else:
 		hint.text = "Клик или WASD: идти. Клик по персонажу или рулетке: подойти и открыть"
 
@@ -142,9 +150,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not is_visible_in_tree():
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
-		if window.visible:
+		if has_window():
 			if event.physical_keycode in [KEY_ESCAPE, KEY_E]:
 				window.hide()
+				atlas.hide()
 		elif event.physical_keycode == KEY_E and near_spot() != null:
 			open(near_spot())
 
@@ -163,6 +172,12 @@ func _gui_input(event: InputEvent) -> void:
 			hero.walk_to(at)
 
 
+func _on_run_ended(victory: bool) -> void:
+	var id := Data.map_id(GameState.difficulty)
+	if victory and id != "":
+		_fresh_maps = Atlas.complete(id)
+
+
 func _on_arrived() -> void:
 	if _goal != null:
 		open(_goal)
@@ -178,13 +193,3 @@ func _spot_at(at: Vector2) -> HideoutSpot:
 		if spot.is_under(at):
 			return spot
 	return null
-
-
-func _map_text(difficulty: int) -> String:
-	var level: Dictionary = Data.waves.difficulties[difficulty]
-	var changes: Array[String] = []
-	for change: Array in [["здоровье врагов", level.hp], ["урон врагов", level.damage], ["золото", level.gold]]:
-		if change[1] != 1:
-			changes.append("%s %+d%%" % [change[0], roundi((change[1] - 1) * 100)])
-	var about := "обычные враги" if changes.is_empty() else ", ".join(changes)
-	return "%s, волн: %d\n%s" % [level.name, GameState.last_wave(), about]

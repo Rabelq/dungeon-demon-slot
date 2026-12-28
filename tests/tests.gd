@@ -11,6 +11,8 @@ func _ready() -> void:
 	_test_numbers()
 	_test_slot_rules()
 	await _test_test_scenes()
+	_test_atlas()
+	_test_save()
 	await _test_hideout()
 	await _test_full_runs()
 	print("Итог: ошибок нет" if _failures == 0 else "Итог: ошибок %d" % _failures)
@@ -82,6 +84,47 @@ func _test_test_scenes() -> void:
 	_reset_progress()
 
 
+func _test_atlas() -> void:
+	print("Атлас")
+	check(Atlas.maps().filter(func(map: Dictionary) -> bool: return Atlas.is_open(map.id)).size() == 1, "сначала открыта одна карта")
+	var steps_ok := true
+	for map: Dictionary in Atlas.maps():
+		for id: String in map.opens:
+			steps_ok = steps_ok and not Atlas.map(id).is_empty() and Atlas.map(id).tier - map.tier in [0.0, 1.0]
+	check(steps_ok, "карта открывает только свой или следующий тир")
+	Atlas.complete("back_door")
+	check(not Atlas.is_open("bar"), "т2 закрыт, пока не пройдена соседняя т1")
+	check(Atlas.complete("cellar") == (["wardrobe", "bar"] as Array[String]), "вторая т1 открывает свои т2")
+	check(Atlas.complete("cellar").is_empty(), "повторная победа ничего нового не открывает")
+	for i in Atlas.maps().size():
+		for map: Dictionary in Atlas.maps():
+			if Atlas.is_open(map.id):
+				Atlas.complete(map.id)
+	check(GameState.maps_done.size() == Atlas.maps().size(), "до каждой карты можно дойти")
+	_reset_progress()
+
+
+func _test_save() -> void:
+	print("Сохранение")
+	var path := "user://test_save.json"
+	GameState.gold = 57
+	GameState.upgrades.append("spin_1")
+	GameState.maps_done.append("back_door")
+	SaveFile.write(path)
+	_reset_progress()
+	SaveFile.read(path)
+	check(GameState.gold == 57 and GameState.upgrades == (["spin_1"] as Array[String]) and Atlas.is_open("cellar"), "золото, улучшения и атлас вернулись")
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	file.store_string('{"gold": 5, "upgrades": ["старое"], "maps_done": ["нет такой"]}')
+	file.close()
+	_reset_progress()
+	SaveFile.read(path)
+	check(GameState.gold == 5 and GameState.upgrades.is_empty() and GameState.maps_done.is_empty(), "то, чего в игре больше нет, пропускается")
+	DirAccess.remove_absolute(path)
+	SaveFile.read(path)
+	_reset_progress()
+
+
 func _test_hideout() -> void:
 	print("Хайдаут")
 	var main: Node = load("res://core/main.tscn").instantiate()
@@ -89,7 +132,7 @@ func _test_hideout() -> void:
 	var hideout: Hideout = main.hideout
 	check(hideout.visible and not main.map_screen.visible, "игра начинается в хайдауте")
 	for spot in hideout.spots:
-		if spot == hideout.portal:
+		if spot == hideout.portal or spot == hideout.device:
 			continue
 		hideout.go_to(spot)
 		await _walk(hideout)
@@ -123,10 +166,17 @@ func _test_hideout() -> void:
 	hideout.window.hide()
 
 	check(not hideout.portal.visible, "до выбора карты портала нет")
-	hideout.choose_map(1)
+	hideout.go_to(hideout.device)
+	await _walk(hideout)
+	check(hideout.atlas.visible and hideout.atlas.view.selected == "back_door", "мап-девайс открыл атлас на первой карте")
+	var view := hideout.atlas.view
+	await _click(view.global_position + HideoutRoom.point(Atlas.map("cellar").at))
+	check(view.selected == "cellar" and hideout.atlas.open_button.disabled, "закрытую карту видно, но войти нельзя")
+	await _click(view.global_position + HideoutRoom.point(Atlas.map("back_door").at))
+	hideout.atlas.open_button.pressed.emit()
 	hideout.go_to(hideout.portal)
 	await _walk(hideout)
-	check(GameState.phase == GameState.Phase.PREP and GameState.difficulty == 1, "портал ведёт на выбранную карту")
+	check(GameState.phase == GameState.Phase.PREP and Data.map_id(GameState.difficulty) == "back_door", "портал ведёт на выбранную карту")
 	check(main.map_screen.visible and not hideout.visible, "на карте хайдаут скрыт")
 	check(GameState.spins == 7, "купленная крутка работает на карте")
 
@@ -137,13 +187,23 @@ func _test_hideout() -> void:
 	GameState.enter_hideout()
 	check(hideout.visible and Engine.time_scale == 1.0 and not hideout.portal.visible, "из боя можно уйти в хайдаут")
 	main.speed_button.button_pressed = false
+
+	main._new_run(Data.map_level("back_door"))
+	for id: String in Data.heroes.heroes:
+		Events.hero_rolled.emit(id, 4, "epic")
+	await _play(main, false)
+	check(GameState.victory and GameState.run_gold == 100, "первая карта пройдена, 100 золота")
+	GameState.enter_hideout()
+	hideout.go_to(hideout.device)
+	await _walk(hideout)
+	check(view.fresh.size() == 3 and view.fresh.all(func(id: String) -> bool: return Atlas.map(id).tier == 1), "после победы открылись три соседние карты т1")
 	main.free()
 	_reset_progress()
 
 
 func _walk(hideout: Hideout) -> void:
 	for i in 600:
-		if hideout.window.visible or not hideout.visible:
+		if hideout.has_window() or not hideout.visible:
 			return
 		await get_tree().process_frame
 
@@ -239,3 +299,4 @@ func _wait_for_wave() -> void:
 func _reset_progress() -> void:
 	GameState.gold = 0
 	GameState.upgrades.clear()
+	GameState.maps_done.clear()

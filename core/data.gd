@@ -7,6 +7,9 @@ var enemies: Dictionary
 var waves: Dictionary
 var slot: Dictionary
 var hideout: Dictionary
+var atlas: Dictionary
+
+var _first_map_level := 0
 
 
 func _ready() -> void:
@@ -16,6 +19,8 @@ func _ready() -> void:
 	waves = _load("res://monsters/data/waves.json")
 	slot = _load("res://slot/data/slot.json")
 	hideout = _load("res://hideout/data/hideout.json")
+	atlas = _load("res://hideout/data/atlas.json")
+	_add_map_levels()
 
 
 func hero(id: String) -> Dictionary:
@@ -46,6 +51,29 @@ func enemy_stats(id: String, wave: int, difficulty: int) -> Dictionary:
 		if not stats.get("boss", false):
 			stats[key] = stats[key] * pow(waves.growth_per_wave[key], wave - 1)
 	return stats
+
+
+## Номер сложности для карты атласа.
+func map_level(id: String) -> int:
+	for i in atlas.maps.size():
+		if atlas.maps[i].id == id:
+			return _first_map_level + i
+	return 0
+
+
+## Карта атласа по номеру сложности. Пусто, если это обычная сложность из waves.json.
+func map_id(difficulty: int) -> String:
+	return "" if difficulty < _first_map_level else atlas.maps[difficulty - _first_map_level].id
+
+
+## Карты атласа встают в конец списка сложностей, поэтому монстрам и волнам не нужно о них знать.
+func _add_map_levels() -> void:
+	_first_map_level = waves.difficulties.size()
+	for map: Dictionary in atlas.maps:
+		var level := { "name": "%s, тир %d" % [map.name, map.tier] }
+		for key: String in atlas.growth_per_tier:
+			level[key] = pow(atlas.growth_per_tier[key], map.tier - 1) * map.get(key, 1.0)
+		waves.difficulties.append(level)
 
 
 func rarity_color(rarity: String) -> Color:

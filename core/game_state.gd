@@ -13,6 +13,7 @@ var victory := false
 # Копится между картами.
 var gold := 0
 var upgrades: Array[String] = []
+var maps_done: Array[String] = []  ## Пройденные карты атласа.
 
 # Меняет только отряд. Боец: { id, stars, rarity, boosts }.
 var squad: Array[Dictionary] = []
@@ -33,6 +34,13 @@ func last_wave() -> int:
 func enter_hideout() -> void:
 	phase = Phase.HIDEOUT
 	Events.hideout_entered.emit()
+	Events.state_changed.emit()
+
+
+func reset_progress() -> void:
+	gold = 0
+	upgrades.clear()
+	maps_done.clear()
 	Events.state_changed.emit()
 
 

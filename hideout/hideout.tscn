@@ -1,8 +1,9 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://hideout/hideout.gd" id="1"]
 [ext_resource type="Script" path="res://hideout/room.gd" id="2"]
 [ext_resource type="PackedScene" path="res://slot/shop.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://hideout/atlas_window.tscn" id="4"]
 
 [node name="Hideout" type="Control"]
 layout_mode = 3
@@ -104,13 +105,13 @@ theme_override_font_sizes/font_size = 20
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="Maps" type="VBoxContainer" parent="Window/Center/Panel/Box"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_constants/separation = 12
-
 [node name="Soon" type="Label" parent="Window/Center/Panel/Box"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 20
 autowrap_mode = 3
+
+[node name="AtlasWindow" parent="." instance=ExtResource("4")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1

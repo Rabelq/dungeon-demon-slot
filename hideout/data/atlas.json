@@ -1,0 +1,25 @@
+{
+  "start": "back_door",
+  "growth_per_tier": { "hp": 1.25, "damage": 1.15, "gold": 1.15 },
+  "tier_colors": ["#e8dccb", "#8fd0ff", "#f2c04b", "#ff8a3c", "#ff4a5c"],
+  "maps": [
+    { "id": "back_door", "name": "Чёрный ход", "tier": 1, "at": [395, 275], "opens": ["cellar", "kitchen", "laundry"] },
+    { "id": "cellar", "name": "Винный погреб", "tier": 1, "at": [275, 215], "opens": ["wardrobe", "bar"], "hp": 1.1, "gold": 1.05 },
+    { "id": "kitchen", "name": "Адская кухня", "tier": 1, "at": [515, 215], "opens": ["stage", "smoking"], "damage": 1.1, "gold": 1.05 },
+    { "id": "laundry", "name": "Прачечная", "tier": 1, "at": [395, 390], "opens": ["storage", "garage"], "hp": 1.05, "damage": 1.05, "gold": 1.05 },
+    { "id": "wardrobe", "name": "Гардероб", "tier": 2, "at": [160, 155], "opens": ["poker"] },
+    { "id": "bar", "name": "Бар «Копыто»", "tier": 2, "at": [290, 100], "opens": ["slot_hall"], "hp": 1.1, "gold": 1.05 },
+    { "id": "stage", "name": "Сцена", "tier": 2, "at": [515, 100], "opens": ["slot_hall"], "damage": 1.1, "gold": 1.05 },
+    { "id": "smoking", "name": "Курилка", "tier": 2, "at": [645, 190], "opens": ["corridor"] },
+    { "id": "storage", "name": "Склад фишек", "tier": 2, "at": [250, 430], "opens": ["poker"], "hp": 0.95, "damage": 1.15, "gold": 1.1 },
+    { "id": "garage", "name": "Гараж", "tier": 2, "at": [540, 430], "opens": ["corridor"], "hp": 1.15, "gold": 1.1 },
+    { "id": "poker", "name": "Покерная", "tier": 3, "at": [130, 300], "opens": ["vip"] },
+    { "id": "slot_hall", "name": "Зал автоматов", "tier": 3, "at": [402, 45], "opens": ["roulette"], "hp": 1.1, "damage": 1.05, "gold": 1.1 },
+    { "id": "corridor", "name": "Служебный коридор", "tier": 3, "at": [700, 310], "opens": ["loan"], "damage": 1.15, "gold": 1.1 },
+    { "id": "vip", "name": "ВИП-ложа", "tier": 4, "at": [90, 420], "opens": ["vault"] },
+    { "id": "roulette", "name": "Рулеточный зал", "tier": 4, "at": [160, 45], "opens": ["office"], "hp": 1.15, "gold": 1.1 },
+    { "id": "loan", "name": "Долговая яма", "tier": 4, "at": [700, 440], "opens": ["vault"], "damage": 1.15, "gold": 1.1 },
+    { "id": "office", "name": "Кабинет хозяина", "tier": 5, "at": [78, 200], "opens": [], "hp": 1.1, "damage": 1.1, "gold": 1.2 },
+    { "id": "vault", "name": "Хранилище душ", "tier": 5, "at": [395, 505], "opens": [], "hp": 1.2, "gold": 1.2 }
+  ]
+}
