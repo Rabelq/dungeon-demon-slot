@@ -55,6 +55,42 @@ static func merge(arena: Arena, from: Array, to: Vector2, stats: Dictionary, rim
 		canvas.draw_arc(Vector2.ZERO, 20 + 50 * burst, 0, TAU, 40, Color("ffe9b0", 1 - burst), 5, true))
 
 
+## Герой падает на поле: столб света и круг показывают куда, видно и в толпе.
+static func drop(arena: Arena, at: Vector2, stats: Dictionary, rim: Color, time: float) -> void:
+	_add(arena, at, time, func(canvas: SquadEffect, t: float) -> void:
+		var light := rim.lightened(0.35)
+		var top := -at.y - 10
+		canvas.draw_rect(Rect2(-34, top, 68, -top + 20), Color(light, 0.28 * t))
+		canvas.draw_rect(Rect2(-12, top, 24, -top + 20), Color(light, 0.35 * t))
+		canvas.draw_circle(Vector2(0, 14), 70 - 40 * t, Color(light, 0.12 + 0.2 * t))
+		canvas.draw_arc(Vector2(0, 14), 70 - 40 * t, 0, TAU, 40, light, 4, true)
+		Figure.draw(canvas, stats, Vector2(0, (top - 40) * (1 - t * t)), Fighter.RADIUS * 1.2, rim))
+
+
+## Слияние посреди боя: фигурки взлетают и сходятся над местом, куда упадёт новый герой.
+static func gather(arena: Arena, from: Array, to: Vector2, stats: Dictionary, rim: Color, time: float) -> void:
+	_add(arena, to, time, func(canvas: SquadEffect, t: float) -> void:
+		canvas.modulate.a = 1 - t * 0.7
+		for point: Vector2 in from:
+			Figure.draw(canvas, stats, (point - to) * (1 - t) - Vector2(0, 120 * t), Fighter.RADIUS * (1 - t * 0.4), rim))
+
+
+static func landing(arena: Arena, at: Vector2, size: float, rim: Color) -> void:
+	_add(arena, at, 0.45, func(canvas: SquadEffect, t: float) -> void:
+		var light := rim.lightened(0.5)
+		canvas.draw_circle(Vector2.ZERO, size * sqrt(t), Color(light, 0.4 * (1 - t)))
+		canvas.draw_arc(Vector2.ZERO, size * sqrt(t), 0, TAU, 48, Color(light, 1 - t), 7 * (1 - t) + 1, true))
+
+
+## Звук отряда. Чтобы заменить, положи свой файл с тем же именем в squad/sounds.
+static func sound(parent: Node, id: String) -> AudioStreamPlayer:
+	var player := AudioStreamPlayer.new()
+	player.stream = load("res://squad/sounds/%s.wav" % id)
+	player.max_polyphony = 3
+	parent.add_child(player)
+	return player
+
+
 static func popup(arena: Arena, at: Vector2, text: String, color: Color, font_size := 18, seconds := 0.8) -> void:
 	_add(arena, at + Vector2(0, -44), seconds, func(canvas: SquadEffect, t: float) -> void:
 		var font := ThemeDB.fallback_font

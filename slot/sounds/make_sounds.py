@@ -77,3 +77,4 @@ save("boost", mix(*melody([15, 20, 27], 0.05, 0.5, 8, 0.8), (0, 0.15, noise(0.3,
 save("frame_rare", mix(*melody([-2, 5], 0.09, 0.7, 5)), 0.32)
 save("frame_epic", mix((0, 1.3, thump(120, 48, 0.9, 4)), *melody([-9, -2, 3, 6, 10], 0.06, 1.1, 3.5, 0.8)), 0.5)
 save("buy", mix((0, 0.4, noise(0.05, 80, 3)), *[(at, 0.9, bell(f, 0.5, 8)) for at, f in [(0.04, 1319), (0.12, 1976)]]), 0.42)
+save("charged", mix(*melody([10, 15, 22], 0.05, 0.7, 6), (0, 0.2, noise(0.2, 14, 2))), 0.42)

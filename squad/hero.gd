@@ -7,11 +7,13 @@ const FRONT_ROLES := ["tank", "finisher"]  ## Первая линия, оста�
 ## Кто наносит удар прямо сейчас. По нему отряд узнаёт, чьё это убийство.
 static var striking: Hero = null
 
+var unit: Dictionary = {}  ## Запись этого бойца в GameState.squad, у главного героя пусто.
 var boosts: Array = []
 var lifesteal := 0.0
 var shield := 0.0
 var max_shield := 0.0
 
+var _arrival := 0.0  ## Кольцо под тем, кто только что упал в бой.
 var _post: Vector2  ## Место в строю.
 var _target: Fighter = null
 var _offender: Fighter = null  ## Последний, кто ударил этого героя.
@@ -32,6 +34,27 @@ func setup_hero(new_id: String, new_stats: Dictionary, new_arena: Arena, new_boo
 		lifesteal += boost.get("lifesteal", 0.0)
 		max_shield += max_hp * boost.get("shield_hp_share", 0.0)
 	shield = max_shield
+
+
+## Упал в бой: бьёт и расталкивает всех вокруг.
+func land(drop: Dictionary) -> void:
+	_arrival = 1.0
+	for enemy: Fighter in opponents().filter(func(enemy: Fighter) -> bool: return distance_to(enemy) <= drop.radius):
+		push(enemy, position, drop.push)
+		_strike(enemy, max_hp * drop.hp_share)
+
+
+## Отбросить врага от точки, cells в клетках. Чем враг больше, тем слабее, босс не двигается.
+func push(enemy: Fighter, from: Vector2, cells: float) -> void:
+	if not enemy.stats.get("boss", false):
+		enemy.position = arena.clamp_to_field(enemy.position + from.direction_to(enemy.position) * cells * Arena.CELL / float(enemy.stats.get("size", 1.0)))
+
+
+## Ушёл с поля посреди боя: слился с другими или уступил место.
+func leave() -> void:
+	hp = 0
+	remove_from_group(_group(team))
+	queue_free()
 
 
 func is_front() -> bool:
@@ -219,9 +242,17 @@ func _drink(amount: float) -> void:
 		heal(amount * lifesteal)
 
 
+func _process(delta: float) -> void:
+	_arrival = move_toward(_arrival, 0, delta / 2.5)
+	super(delta)
+
+
 func _draw() -> void:
-	super()
 	var size := radius()
+	if _arrival > 0:
+		draw_circle(Vector2(0, size * 0.5), size * 2, Color(rim.lightened(0.3), 0.35 * _arrival))
+		draw_arc(Vector2(0, size * 0.5), size * 2, 0, TAU, 40, Color(rim.lightened(0.4), _arrival), 4, true)
+	super()
 	if shield > 0:
 		var color := Color.html(Data.boost("shield").color)
 		draw_circle(Vector2.ZERO, size * 1.35, Color(color, 0.14))

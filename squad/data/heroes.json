@@ -13,9 +13,11 @@
     "rows": 6.0,
     "stagger": 0.2
   },
+  "drop": { "fall_time": 0.55, "radius": 1.6, "hp_share": 0.2, "push": 0.9 },
   "main_hero": {
     "name": "Главный герой", "role": "main", "shape": "crown", "color": "#f2b84b",
-    "hp": 500, "damage": 18, "attack_interval": 1.0, "range": 1.5, "speed": 1.2, "hold_radius": 4.5
+    "hp": 500, "damage": 18, "attack_interval": 1.0, "range": 1.5, "speed": 1.2, "hold_radius": 4.5,
+    "dice": { "cooldown": 12.0, "flight": 0.5, "radius": 1.8, "damage_per_pip": 8, "push_per_pip": 0.08, "strong_from": 10, "boss_weight": 4 }
   },
   "heroes": {
     "bouncer": {

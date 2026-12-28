@@ -1,4 +1,4 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://core/main.gd" id="1"]
 [ext_resource type="PackedScene" path="res://core/arena.tscn" id="2"]
@@ -7,6 +7,8 @@
 [ext_resource type="PackedScene" path="res://monsters/monsters.tscn" id="5"]
 [ext_resource type="PackedScene" path="res://squad/squad.tscn" id="6"]
 [ext_resource type="PackedScene" path="res://squad/squad_panel.tscn" id="7"]
+[ext_resource type="Script" path="res://slot/battle_button.gd" id="8"]
+[ext_resource type="Script" path="res://squad/dice.gd" id="9"]
 
 [node name="Main" type="Control"]
 layout_mode = 3
@@ -44,6 +46,7 @@ theme_override_font_sizes/font_size = 20
 
 [node name="SpeedButton" type="Button" parent="Map/TopBar"]
 unique_name_in_owner = true
+focus_mode = 0
 custom_minimum_size = Vector2(150, 0)
 layout_mode = 2
 toggle_mode = true
@@ -51,11 +54,13 @@ text = "Скорость ×1"
 
 [node name="RestartButton" type="Button" parent="Map/TopBar"]
 unique_name_in_owner = true
+focus_mode = 0
 layout_mode = 2
 text = "Начать заново"
 
 [node name="LeaveButton" type="Button" parent="Map/TopBar"]
 unique_name_in_owner = true
+focus_mode = 0
 layout_mode = 2
 text = "В хайдаут"
 
@@ -81,8 +86,31 @@ arena = NodePath("../Arena")
 [node name="Squad" parent="Map" node_paths=PackedStringArray("arena") instance=ExtResource("6")]
 arena = NodePath("../Arena")
 
+[node name="Dice" type="Control" parent="Map" node_paths=PackedStringArray("arena")]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 392.0
+offset_top = 72.0
+offset_right = 1264.0
+offset_bottom = 560.0
+script = ExtResource("9")
+arena = NodePath("../Arena")
+
+[node name="BattleSpinButton" type="Button" parent="Map" node_paths=PackedStringArray("slot")]
+unique_name_in_owner = true
+focus_mode = 0
+layout_mode = 0
+offset_left = 408.0
+offset_top = 504.0
+offset_right = 698.0
+offset_bottom = 552.0
+theme_override_font_sizes/font_size = 19
+script = ExtResource("8")
+slot = NodePath("../Slot")
+
 [node name="StartButton" type="Button" parent="Map"]
 unique_name_in_owner = true
+focus_mode = 0
 layout_mode = 0
 offset_left = 960.0
 offset_top = 484.0
@@ -139,6 +167,7 @@ horizontal_alignment = 1
 
 [node name="ToHideoutButton" type="Button" parent="Map/ResultScreen/Center/Panel/Box"]
 unique_name_in_owner = true
+focus_mode = 0
 custom_minimum_size = Vector2(0, 60)
 layout_mode = 2
 theme_override_font_sizes/font_size = 22

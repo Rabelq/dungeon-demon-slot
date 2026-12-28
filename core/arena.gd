@@ -8,6 +8,9 @@ const MARGIN := Vector2(40, 60)
 
 @onready var fighters: Node2D = $Fighters
 @onready var effects: Node2D = $Effects
+@onready var _home := position
+
+var _shake: Tween
 
 
 ## Клетки поля в координаты: (0, 0) левый верхний угол игровой зоны.
@@ -18,6 +21,16 @@ func cell_position(cell: Vector2) -> Vector2:
 ## Случайная точка у правого края, откуда приходят враги.
 func enemy_entry() -> Vector2:
 	return Vector2(SIZE.x - MARGIN.x, randf_range(MARGIN.y, SIZE.y - MARGIN.y))
+
+
+## Толчок поля при сильном ударе, power в пикселях.
+func shake(power: float) -> void:
+	if _shake != null:
+		_shake.kill()
+	_shake = create_tween()
+	for i in 6:
+		_shake.tween_property(self, "position", _home + Vector2.from_angle(randf() * TAU) * power * (1 - i / 6.0), 0.035)
+	_shake.tween_property(self, "position", _home, 0.035)
 
 
 func clamp_to_field(point: Vector2) -> Vector2:

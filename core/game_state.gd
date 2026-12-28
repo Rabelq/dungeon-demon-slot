@@ -7,6 +7,8 @@ var phase := Phase.PREP
 var difficulty := 0
 var wave := 1  ## Волна, которая идёт или начнётся следующей.
 var spins := 0
+var charge := 0  ## Убийств с последней заряженной крутки.
+var charged_spins := 0  ## Сколько круток на этой карте дали убийства.
 var run_gold := 0  ## Золото, заработанное на этой карте.
 var victory := false
 var slot_busy := false  ## Барабаны крутятся или игрок выбирает героя. Меняет только слот.
@@ -42,6 +44,8 @@ func start_run(new_difficulty: int) -> void:
 	phase = Phase.PREP
 	wave = 1
 	run_gold = 0
+	charge = 0
+	charged_spins = 0
 	victory = false
 	slot_busy = false
 	squad.clear()
@@ -62,7 +66,12 @@ func start_wave() -> void:
 
 
 func can_spin() -> bool:
-	return phase == Phase.PREP and spins > 0 and not slot_busy
+	return phase in [Phase.PREP, Phase.BATTLE] and spins > 0 and not slot_busy
+
+
+## Сколько убийств нужно на следующую крутку. С каждой заряженной круткой больше.
+func charge_need() -> int:
+	return int(Data.slot.charge.first) + charged_spins * int(Data.slot.charge.growth)
 
 
 ## Слот вызывает это перед каждой круткой. false значит, что крутить нельзя.
@@ -117,8 +126,17 @@ func frame_weights() -> Dictionary:
 
 
 func _on_enemy_died(_enemy_id: String, amount: int) -> void:
-	if phase == Phase.BATTLE:
-		add_gold(amount)
+	if phase != Phase.BATTLE:
+		return
+	charge += 1
+	var charged := charge >= charge_need()
+	if charged:
+		charge = 0
+		charged_spins += 1
+		spins += 1
+	add_gold(amount)
+	if charged:
+		Events.spin_charged.emit()
 
 
 func _on_wave_cleared(cleared: int) -> void:

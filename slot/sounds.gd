@@ -2,7 +2,7 @@ class_name SlotSounds
 extends Node
 ## Звуки слота. Чтобы заменить звук, положи свой файл с тем же именем в slot/sounds.
 
-const NAMES: Array[String] = ["start", "tick", "stop", "suspense", "win", "line", "ask", "choose", "boost", "frame_rare", "frame_epic"]
+const NAMES: Array[String] = ["start", "tick", "stop", "suspense", "win", "line", "ask", "choose", "boost", "frame_rare", "frame_epic", "charged"]
 const TICK_GAP_MS := 55  ## Щелчки трёх барабанов чаще этого сливаются в шум.
 
 var _players: Dictionary = {}

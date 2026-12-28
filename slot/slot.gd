@@ -8,6 +8,7 @@ enum State { IDLE, SPINNING, CHOOSING }
 @onready var message: Label = %Message
 @onready var cards: HBoxContainer = %Cards
 @onready var spin_button: Button = %SpinButton
+@onready var charge_bar: ChargeBar = %ChargeBar
 @onready var pool_note: Label = %PoolNote
 @onready var sounds: SlotSounds = %Sounds
 
@@ -16,11 +17,12 @@ var board: Array[String] = []
 var rarity := "common"
 var result: Dictionary = {}
 
+var _choice_left := 0.0  ## Секунд на выбор героя, пока идёт бой.
 var _dry_spins := 0  ## Сколько круток подряд не было эпической рамки.
 
 
 func _ready() -> void:
-	spin_button.pressed.connect(_on_spin_button)
+	spin_button.pressed.connect(press_spin)
 	machine.landed.connect(_on_landed)
 	machine.reel_stopped.connect(_on_reel_stopped)
 	machine.cell_clicked.connect(_on_cell_clicked)
@@ -29,8 +31,25 @@ func _ready() -> void:
 	Events.state_changed.connect(_refresh)
 	Events.run_started.connect(_reset)
 	Events.hideout_entered.connect(_reset)
+	Events.run_ended.connect(func(_victory: bool) -> void: _reset())
+	Events.spin_charged.connect(_on_spin_charged)
 	_reset()
 	_refresh()
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if event.pressed and not event.echo and event.physical_keycode == KEY_SPACE and is_visible_in_tree():
+		press_spin()
+
+
+## В бою выбирать вечно нельзя: время вышло, приходит тот, кого в отряде больше.
+func _process(delta: float) -> void:
+	if state != State.CHOOSING or GameState.phase != GameState.Phase.BATTLE:
+		return
+	_choice_left -= delta / Engine.time_scale  # Скорость ×2 не отнимает время на выбор.
+	message.text = "Поровну. Выбери героя: %d" % ceili(_choice_left)
+	if _choice_left <= 0:
+		choose(_favourite())
 
 
 ## Крутка с анимацией.
@@ -58,11 +77,7 @@ func spin() -> void:
 	if result.lines:
 		_give_lines()
 	else:
-		var favourite: String = result.leaders[0]
-		for id: String in result.leaders:
-			if _in_squad(id) > _in_squad(favourite):
-				favourite = id
-		_give_single(favourite)
+		_give_single(_favourite())
 
 
 func choose(id: String) -> void:
@@ -82,7 +97,23 @@ func _roll() -> bool:
 	return true
 
 
-func _on_spin_button() -> void:
+## Из равных тот, кого в отряде больше: так ближе слияние.
+func _favourite() -> String:
+	var favourite: String = result.leaders[0]
+	for id: String in result.leaders:
+		if _in_squad(id) > _in_squad(favourite):
+			favourite = id
+	return favourite
+
+
+func _on_spin_charged() -> void:
+	charge_bar.flash()
+	if is_visible_in_tree():
+		sounds.play("charged")
+
+
+## Кнопка слота, кнопка на поле и пробел: крутить, а на ходу остановить барабаны.
+func press_spin() -> void:
 	if state == State.SPINNING:
 		machine.finish()
 	else:
@@ -116,6 +147,7 @@ func _on_landed() -> void:
 
 func _ask() -> void:
 	state = State.CHOOSING
+	_choice_left = Data.slot.battle_choice_time
 	message.text = "Поровну. Выбери героя"
 	var cells: Array[int] = []
 	for id: String in result.leaders:
@@ -202,7 +234,7 @@ func _refresh() -> void:
 			spin_button.text = "Сначала выбери героя"
 			spin_button.disabled = true
 		_:
-			spin_button.text = "Крутить (осталось %d)" % GameState.spins if GameState.spins > 0 else "За волну дадут круток: %d" % Data.slot.spins_per_wave
+			spin_button.text = "Крутить (осталось %d)" % GameState.spins if GameState.spins > 0 else "Круток нет"
 			spin_button.disabled = not GameState.can_spin()
 	var left := int(Data.slot.epic_guarantee) - _dry_spins
 	pool_note.text = "Следующая рамка точно эпическая" if left == 1 else "Круток до гарантии эпической рамки: %d" % left

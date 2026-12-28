@@ -15,6 +15,8 @@ func _ready() -> void:
 	await _test_test_scenes()
 	await _test_hideout()
 	await _test_cheats()
+	await _test_battle_spins()
+	await _test_dice()
 	await _test_full_runs()
 	print("Итог: ошибок нет" if _failures == 0 else "Итог: ошибок %d" % _failures)
 	get_tree().quit(mini(_failures, 1))
@@ -197,6 +199,133 @@ func _test_cheats() -> void:
 	_reset_progress()
 
 
+func _field(id: String) -> Array:
+	return get_tree().get_nodes_in_group("heroes").filter(func(hero: Hero) -> bool: return hero.id == id)
+
+
+func _frames(count: int) -> void:
+	for i in count:
+		await get_tree().physics_frame
+
+
+func _battle() -> Node:
+	var main: Node = load("res://core/main.tscn").instantiate()
+	add_child(main)
+	main._new_run(0)
+	return main
+
+
+func _test_battle_spins() -> void:
+	print("Крутка в бою")
+	var main := _battle()
+	var slot: Node = main.get_node("Map/Slot")
+	GameState.spins = 0
+	GameState.start_wave()
+	main.get_node("Map/Monsters")._clear()
+	for i in 4:
+		check(GameState.spins == 0, "убийств %d, крутки ещё нет" % i)
+		Events.enemy_died.emit("beetle", 0)
+	check(GameState.spins == 1 and GameState.charge == 0 and GameState.charge_need() == 6, "4 убийства дали крутку, на следующую нужно 6")
+
+	await _press(KEY_SPACE, 1)
+	check(slot.state == slot.State.SPINNING and GameState.phase == GameState.Phase.BATTLE, "пробел крутит слот прямо в бою")
+	await _press(KEY_SPACE, 1)
+	check(slot.state != slot.State.SPINNING, "второй пробел останавливает барабаны")
+	if slot.state == slot.State.CHOOSING:
+		slot.choose(slot.result.leaders[0])
+	await _frames(60)
+	check(get_tree().get_nodes_in_group("heroes").size() == 1 + GameState.squad.size() and not GameState.squad.is_empty(), "выпавший герой уже на поле")
+
+	# Равенство в бою: время на выбор кончается, герой приходит сам.
+	main._new_run(0)
+	Events.hero_rolled.emit("cardsharp", 1, "common")
+	GameState.start_wave()
+	main.get_node("Map/Monsters")._clear()
+	slot.result = { "lines": [], "leaders": ["bouncer", "cardsharp"], "counts": { "bouncer": 2, "cardsharp": 2 }, "boosts": 0 }
+	GameState.slot_busy = true
+	slot._ask()
+	await _frames(60 * 4)
+	check(slot.state == slot.State.CHOOSING, "четыре секунды можно думать")
+	await _frames(90)
+	check(slot.state == slot.State.IDLE and Squad.copies(GameState.squad[0]) == 2, "время вышло, пришёл тот, кого в отряде больше")
+
+	# Слияние в бою: раненые и павшие становятся одним целым бойцом, остальных оно не лечит.
+	main._new_run(0)
+	for id: String in ["bouncer", "bouncer", "trickster"]:
+		Events.hero_rolled.emit(id, 1, "common")
+	GameState.start_wave()
+	main.get_node("Map/Monsters")._clear()
+	_field("trickster")[0].hp = 30
+	_field("bouncer")[0].take_damage(100000)
+	await _frames(30)
+	check(_field("bouncer").size() == 1, "один Вышибала пал")
+	Events.hero_rolled.emit("pyromancer", 1, "common")
+	await _frames(60)
+	check(_field("bouncer").size() == 1 and _field("pyromancer").size() == 1, "новичок упал, павший сам не встаёт")
+	Events.hero_rolled.emit("bouncer", 1, "common")
+	await _frames(60)
+	var merged := _field("bouncer")
+	check(merged.size() == 1 and merged[0].stars == 2 and merged[0].hp == merged[0].max_hp, "слияние с павшим вернуло одного целого Вышибалу с двумя звёздами")
+	check(_field("trickster")[0].hp == 30, "остальные дерутся с тем же здоровьем")
+
+	# Падение бьёт и расталкивает врагов.
+	var enemy := Monster.create("orc")
+	enemy.setup("orc", Fighter.Team.ENEMIES, Data.enemy_stats("orc", 1, 0), main.get_node("Map/Arena"))
+	enemy.position = merged[0].position + Vector2(40, 0)
+	main.get_node("Map/Arena").fighters.add_child(enemy)
+	var before := enemy.position.x
+	merged[0].land(Data.heroes.drop)
+	check(enemy.hp < enemy.max_hp and enemy.position.x > before, "падение ранит и отталкивает врага")
+
+	# Волна кончилась, пока герой летит.
+	Events.hero_rolled.emit("executioner", 1, "common")
+	enemy.take_damage(100000)
+	Events.wave_cleared.emit(1)
+	await _frames(90)
+	check(GameState.phase == GameState.Phase.PREP and _field("executioner").size() == 1, "волна кончилась в полёте, герой на месте и не двоится")
+	main.free()
+	_reset_progress()
+
+
+func _test_dice() -> void:
+	print("Бросок костей")
+	var main := _battle()
+	var dice: DiceThrow = main.get_node("%Dice")
+	check(not dice.throw_at(Vector2(400, 200)), "до боя бросать нельзя")
+	GameState.start_wave()
+	main.get_node("Map/Monsters")._clear()
+	var add := func(at: Vector2) -> Fighter:
+		var enemy := Monster.create("ogre")
+		enemy.setup("ogre", Fighter.Team.ENEMIES, Data.enemy_stats("ogre", 1, 0), main.get_node("Map/Arena"))
+		enemy.position = at
+		main.get_node("Map/Arena").fighters.add_child(enemy)
+		return enemy
+	var crowd: Array[Fighter] = [add.call(Vector2(600, 200)), add.call(Vector2(640, 240)), add.call(Vector2(600, 260))]
+	var far: Fighter = add.call(Vector2(800, 420))
+	await _press(KEY_Q, 1)
+	check(dice.pips.size() == 2 and dice.cooldown > 0, "Q бросает кости")
+	await _frames(40)
+	var damage := dice.damage_of(dice.pips[0] + dice.pips[1])
+	check(crowd.all(func(enemy: Fighter) -> bool: return is_equal_approx(enemy.max_hp - enemy.hp, damage)) and far.hp == far.max_hp, "выпало %s, толпа получила по %d, дальний цел" % [dice.pips, damage])
+	check(dice.damage_of(12) == 6 * dice.damage_of(2), "двенадцать бьёт в шесть раз сильнее двойки")
+	var right := true
+	var doubles := 0
+	for i in 60:
+		dice.cooldown = 0
+		dice._flying = false
+		dice.throw_at(Vector2(100, 60))
+		dice._hit()
+		var double := dice.pips[0] == dice.pips[1]
+		doubles += int(double)
+		right = right and dice.can_throw() == double
+	check(right and doubles > 0, "дубль (%d из 60) даёт бросить сразу, иначе перезарядка" % doubles)
+	dice.cooldown = 0
+	await _click(Vector2(392 + 800, 72 + 400))
+	check(dice._flying and dice._to.distance_to(Vector2(800, 400)) < 1, "нажатие на поле бросает туда")
+	main.free()
+	_reset_progress()
+
+
 func _walk(hideout: Hideout) -> void:
 	for i in 600:
 		if hideout.window.visible or not hideout.visible:
@@ -255,7 +384,7 @@ func _test_full_runs() -> void:
 	await _play(main, false)
 	check(GameState.victory and GameState.wave == 10, "сильный отряд проходит все 10 волн")
 	check(GameState.run_gold >= 100, "за победу начислено не меньше 100 золота, Шулер мог добавить")
-	check(GameState.spins == 20, "за карту выдано 20 круток")
+	check(GameState.charged_spins > 5 and GameState.spins == 2 + 9 + GameState.charged_spins, "круток за карту: 2 на старте, 9 за волны и %d за убийства" % GameState.charged_spins)
 
 	main._new_run(1)
 	await _play(main, false)

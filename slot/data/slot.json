@@ -1,6 +1,8 @@
 {
   "start_spins": 2,
-  "spins_per_wave": 2,
+  "spins_per_wave": 1,
+  "charge": { "first": 4, "growth": 2 },
+  "battle_choice_time": 5,
   "epic_guarantee": 10,
   "line_stars": 2,
   "boost_symbols_needed": 2,

@@ -25,3 +25,6 @@ signal map_entered(difficulty: int)
 
 # База сообщает: изменилось что-то в GameState (золото, крутки, отряд, усиления, фаза).
 signal state_changed
+
+# База сообщает: убийства зарядили слот, на счету новая крутка.
+signal spin_charged

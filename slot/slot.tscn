@@ -1,9 +1,10 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://slot/slot.gd" id="1"]
 [ext_resource type="Script" path="res://slot/machine.gd" id="2"]
 [ext_resource type="Script" path="res://slot/symbol_pool.gd" id="3"]
 [ext_resource type="Script" path="res://slot/sounds.gd" id="4"]
+[ext_resource type="Script" path="res://slot/charge_bar.gd" id="5"]
 
 [node name="Slot" type="PanelContainer"]
 custom_minimum_size = Vector2(360, 632)
@@ -19,12 +20,11 @@ script = ExtResource("4")
 layout_mode = 2
 theme_override_constants/separation = 6
 
-[node name="Title" type="Label" parent="Box"]
+[node name="ChargeBar" type="Control" parent="Box"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 28)
 layout_mode = 2
-theme_override_colors/font_color = Color(0.949, 0.722, 0.294, 1)
-theme_override_font_sizes/font_size = 22
-text = "Автомат"
-horizontal_alignment = 1
+script = ExtResource("5")
 
 [node name="Machine" type="Control" parent="Box"]
 unique_name_in_owner = true
@@ -50,6 +50,7 @@ theme_override_constants/separation = 6
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 52)
 layout_mode = 2
+focus_mode = 0
 theme_override_font_sizes/font_size = 22
 text = "Крутить"
 
