@@ -10,6 +10,8 @@ func _ready() -> void:
 	seed(20261228)
 	_test_numbers()
 	_test_slot_rules()
+	await load("res://slot/slot_checks.gd").new().run(self, check)
+	_reset_progress()
 	await _test_test_scenes()
 	await _test_hideout()
 	await _test_full_runs()
