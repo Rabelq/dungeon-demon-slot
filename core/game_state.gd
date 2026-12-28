@@ -9,6 +9,7 @@ var wave := 1  ## Волна, которая идёт или начнётся с
 var spins := 0
 var run_gold := 0  ## Золото, заработанное на этой карте.
 var victory := false
+var slot_busy := false  ## Барабаны крутятся или игрок выбирает героя. Меняет только слот.
 
 # Копится между картами.
 var gold := 0
@@ -42,6 +43,7 @@ func start_run(new_difficulty: int) -> void:
 	wave = 1
 	run_gold = 0
 	victory = false
+	slot_busy = false
 	squad.clear()
 	boost_stock.clear()
 	spins = int(Data.slot.start_spins)
@@ -52,7 +54,7 @@ func start_run(new_difficulty: int) -> void:
 
 
 func start_wave() -> void:
-	if phase != Phase.PREP:
+	if phase != Phase.PREP or slot_busy:
 		return
 	phase = Phase.BATTLE
 	Events.wave_started.emit(wave)
@@ -60,7 +62,7 @@ func start_wave() -> void:
 
 
 func can_spin() -> bool:
-	return phase == Phase.PREP and spins > 0
+	return phase == Phase.PREP and spins > 0 and not slot_busy
 
 
 ## Слот вызывает это перед каждой круткой. false значит, что крутить нельзя.

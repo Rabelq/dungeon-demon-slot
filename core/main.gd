@@ -39,6 +39,7 @@ func _refresh() -> void:
 	wave_label.text = "Волна %d из %d   %s" % [GameState.wave, GameState.last_wave(), Data.waves.difficulties[GameState.difficulty].name]
 	gold_label.text = "Золото: %d" % GameState.gold
 	start_button.visible = GameState.phase == GameState.Phase.PREP
+	start_button.disabled = GameState.slot_busy
 	start_button.text = "Начать волну %d" % GameState.wave
 
 
