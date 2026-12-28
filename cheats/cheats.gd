@@ -1,0 +1,191 @@
+class_name Cheats
+extends CanvasLayer
+## Твикер для проверки игры: золото, крутки, герои, усиления, волна. Открывается кнопкой или клавишей T.
+## Игра о нём не знает: Main подключает этот файл, только если он есть. Как убрать из релиза, написано в CLAUDE.md.
+## Новая валюта: строка в data/cheats.json с именем поля GameState. Код менять не нужно.
+
+const DATA := "res://cheats/data/cheats.json"
+const KEY := KEY_T
+const SWEEP := 1e9
+
+var panel := PanelContainer.new()
+var hero_id := OptionButton.new()
+var hero_stars := OptionButton.new()
+var hero_rarity := OptionButton.new()
+var wave := OptionButton.new()
+var buttons := {}  ## Кнопки по надписи "строка: кнопка", для тестов.
+
+var _rows := VBoxContainer.new()
+var _values := {}  ## Поле GameState: надпись с его значением.
+var _only_map: Array[Button] = []
+var _only_prep: Array[Button] = []
+var _only_battle: Array[Button] = []
+var _sweeping := false
+
+
+func _ready() -> void:
+	layer = 50
+	var toggle := _button("Твикер (T)", _toggle)
+	toggle.position = Vector2(470, 12)
+	toggle.size = Vector2(120, 36)
+	toggle.modulate.a = 0.75
+	add_child(toggle)
+	panel.position = Vector2(330, 62)
+	panel.custom_minimum_size.x = 620
+	panel.hide()
+	add_child(panel)
+	_rows.add_theme_constant_override("separation", 10)
+	panel.add_child(_rows)
+
+	var counters: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DATA))
+	for counter: Dictionary in counters.counters:
+		if counter.field in GameState:
+			_add_counter(counter)
+	_add_upgrades()
+	_add_heroes()
+	_add_boosts()
+	_add_waves()
+	var note := Label.new()
+	note.text = "Крутки, герои, усиления и волны работают только на карте."
+	note.add_theme_font_size_override("font_size", 13)
+	_rows.add_child(note)
+	Events.state_changed.connect(_refresh)
+	Events.wave_ended.connect(func(_wave: int) -> void: _sweeping = false)
+	Events.hideout_entered.connect(func() -> void: _sweeping = false)
+	Events.run_started.connect(func() -> void: _sweeping = false)
+	_refresh()
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if event.pressed and not event.echo and event.physical_keycode == KEY:
+		_toggle()
+
+
+## Враги выходят группами, поэтому «Победить волну» добивает их, пока волна не кончится.
+func _physics_process(_delta: float) -> void:
+	if _sweeping:
+		for enemy: Fighter in get_tree().get_nodes_in_group("enemies"):
+			enemy.take_damage(SWEEP)
+
+
+func _toggle() -> void:
+	panel.visible = not panel.visible
+	_refresh()
+
+
+func _add_counter(counter: Dictionary) -> void:
+	var row := _row(counter.name)
+	var value := Label.new()
+	value.custom_minimum_size.x = 80
+	row.add_child(value)
+	_values[counter.field] = value
+	var added: Array[Button] = []
+	for amount: float in counter.add:
+		added.append(_add(row, counter.name, "+%d" % amount, _change.bind(counter.field, int(amount))))
+	added.append(_add(row, counter.name, "Обнулить", _change.bind(counter.field, 0)))
+	if counter.get("on_map", false):
+		_only_map.append_array(added)
+
+
+func _change(field: String, amount: int) -> void:
+	GameState.set(field, GameState.get(field) + amount if amount else 0)
+	Events.state_changed.emit()
+
+
+func _add_upgrades() -> void:
+	var row := _row("Улучшения")
+	_add(row, "Улучшения", "Все", _set_upgrades.bind(true))
+	_add(row, "Улучшения", "Снять все", _set_upgrades.bind(false))
+
+
+func _set_upgrades(owned: bool) -> void:
+	GameState.upgrades.clear()
+	if owned:
+		for upgrade: Dictionary in Data.slot.upgrades:
+			GameState.upgrades.append(upgrade.id)
+	Events.state_changed.emit()
+
+
+func _add_heroes() -> void:
+	var row := _row("Герой")
+	for id: String in Data.heroes.heroes:
+		_option(hero_id, Data.hero(id).name, id)
+	for stars in range(1, int(Data.heroes.scaling.max_stars) + 1):
+		_option(hero_stars, "Звёзд: %d" % stars, stars)
+	for rarity: String in Data.slot.rarity:
+		_option(hero_rarity, Data.slot.rarity[rarity].name, rarity)
+	for list: OptionButton in [hero_id, hero_stars, hero_rarity]:
+		row.add_child(list)
+	_only_map.append(_add(row, "Герой", "Дать", _give_heroes.bind(1)))
+	_only_map.append(_add(row, "Герой", "×3", _give_heroes.bind(3)))
+
+
+func _give_heroes(count: int) -> void:
+	for i in count:
+		Events.hero_rolled.emit(hero_id.get_selected_metadata(), hero_stars.get_selected_metadata(), hero_rarity.get_selected_metadata())
+
+
+func _add_boosts() -> void:
+	var row := _row("Усиление")
+	for id: String in Data.boosts.boosts:
+		_only_map.append(_add(row, "Усиление", Data.boost(id).name, Events.boost_rolled.emit.bind(id)))
+
+
+func _add_waves() -> void:
+	var row := _row("Волна")
+	for number in range(1, GameState.last_wave() + 1):
+		_option(wave, "Волна %d" % number, number)
+	row.add_child(wave)
+	_only_prep.append(_add(row, "Волна", "Перейти", _go_to_wave))
+	_only_battle.append(_add(row, "Волна", "Победить волну", func() -> void: _sweeping = true))
+
+
+func _go_to_wave() -> void:
+	GameState.wave = wave.get_selected_metadata()
+	Events.state_changed.emit()
+
+
+func _refresh() -> void:
+	for field: String in _values:
+		_values[field].text = str(GameState.get(field))
+	var phase := GameState.phase
+	var prep := phase == GameState.Phase.PREP
+	var battle := phase == GameState.Phase.BATTLE
+	for button in _only_map:
+		button.disabled = not (prep or battle)
+	for button in _only_prep:
+		button.disabled = not prep or GameState.slot_busy
+	for button in _only_battle:
+		button.disabled = not battle
+
+
+func _row(title: String) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	var label := Label.new()
+	label.text = title
+	label.custom_minimum_size.x = 96
+	row.add_child(label)
+	_rows.add_child(row)
+	return row
+
+
+func _add(row: Control, title: String, text: String, action: Callable) -> Button:
+	var button := _button(text, action)
+	row.add_child(button)
+	buttons["%s: %s" % [title, text]] = button
+	return button
+
+
+func _button(text: String, action: Callable) -> Button:
+	var button := Button.new()
+	button.text = text
+	button.focus_mode = Control.FOCUS_NONE
+	button.pressed.connect(action)
+	return button
+
+
+func _option(list: OptionButton, text: String, value: Variant) -> void:
+	list.focus_mode = Control.FOCUS_NONE
+	list.add_item(text)
+	list.set_item_metadata(list.item_count - 1, value)
