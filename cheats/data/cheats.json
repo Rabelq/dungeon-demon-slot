@@ -1,0 +1,7 @@
+{
+  "counters": [
+    { "name": "Золото", "field": "gold", "add": [100, 1000, 10000] },
+    { "name": "Крутки", "field": "spins", "add": [1, 5, 20], "on_map": true },
+    { "name": "Дёготь", "field": "tar", "add": [1, 10, 100] }
+  ]
+}

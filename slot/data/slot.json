@@ -1,12 +1,16 @@
 {
-  "start_spins": 6,
-  "spins_per_wave": 1,
+  "start_spins": 2,
+  "spins_per_wave": 2,
   "epic_guarantee": 10,
   "line_stars": 2,
   "boost_symbols_needed": 2,
   "symbols": {
     "bouncer": 2, "cardsharp": 2, "pyromancer": 2,
     "bartender": 1, "executioner": 1, "trickster": 1, "boost": 1
+  },
+  "spin": {
+    "speed": 24, "stops": [0.6, 0.9, 1.2], "suspense": 1.0, "suspense_share": 0.3,
+    "bounce": 0.16, "bounce_time": 0.35
   },
   "frame": { "common": 70, "rare": 20, "epic": 10 },
   "rarity": {

@@ -1,6 +1,6 @@
 {
   "start": "back_door",
-  "growth_per_tier": { "hp": 1.25, "damage": 1.15, "gold": 1.15 },
+  "growth_per_tier": { "hp": 1.12, "damage": 1.06, "gold": 1.15 },
   "tier_colors": ["#e8dccb", "#8fd0ff", "#f2c04b", "#ff8a3c", "#ff4a5c"],
   "tar": { "from_tier": 4, "price": 1, "max_mods": 3, "per_win": [0, 0, 1, 2, 3] },
   "mods": [

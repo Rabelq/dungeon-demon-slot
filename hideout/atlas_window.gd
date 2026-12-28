@@ -19,6 +19,7 @@ func _ready() -> void:
 	%ResetButton.pressed.connect(_on_reset)
 	gui_input.connect(_on_outside_input)
 	visibility_changed.connect(_disarm_reset)
+	Events.state_changed.connect(_on_state_changed)
 
 
 func open(fresh: Array[String]) -> void:
@@ -87,6 +88,12 @@ static func mod_text(mod: Dictionary) -> String:
 		if mod.has(change[0]):
 			parts.append("%s %+d" % [change[1], mod[change[0]]])
 	return ", ".join(parts)
+
+
+## Прогресс мог измениться снаружи, например из твикера.
+func _on_state_changed() -> void:
+	if visible:
+		select(view.selected)
 
 
 func _on_smear() -> void:

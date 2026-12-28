@@ -2,6 +2,8 @@ extends Control
 ## Главный экран: собирает части вместе и ведёт игрока по кругу
 ## хайдаут -> слот -> волна -> итог -> хайдаут.
 
+const CHEATS := "res://cheats/cheats.gd"  ## Твикер. Нет папки, нет и твикера.
+
 @onready var wave_label: Label = %WaveLabel
 @onready var gold_label: Label = %GoldLabel
 @onready var speed_button: Button = %SpeedButton
@@ -24,6 +26,8 @@ func _ready() -> void:
 	Events.map_entered.connect(_new_run)
 	Events.state_changed.connect(_refresh)
 	Events.run_ended.connect(_show_result)
+	if ResourceLoader.exists(CHEATS):
+		add_child(load(CHEATS).new())
 	GameState.enter_hideout()
 
 
@@ -42,6 +46,7 @@ func _refresh() -> void:
 	wave_label.text = "Волна %d из %d   %s" % [GameState.wave, GameState.last_wave(), Data.waves.difficulties[GameState.difficulty].name]
 	gold_label.text = "Золото: %d" % GameState.gold
 	start_button.visible = GameState.phase == GameState.Phase.PREP
+	start_button.disabled = GameState.slot_busy
 	start_button.text = "Начать волну %d" % GameState.wave
 
 
@@ -49,4 +54,7 @@ func _show_result(victory: bool) -> void:
 	%ResultTitle.text = "Победа!" if victory else "Главный герой пал"
 	var passed := GameState.wave if victory else GameState.wave - 1
 	%ResultText.text = "Пройдено волн: %d из %d\nЗолота за карту: %d" % [passed, GameState.last_wave(), GameState.run_gold]
+	if GameState.upgrades.size() < Data.slot.upgrades.size():
+		var missing := GameState.upgrade_price() - GameState.gold
+		%ResultText.text += "\n\nХватает на улучшение у Механика!" if missing <= 0 else "\n\nДо улучшения у Механика: %d" % missing
 	result_screen.show()
