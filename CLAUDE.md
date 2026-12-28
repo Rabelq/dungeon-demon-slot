@@ -39,7 +39,7 @@ Godot 4.8, GDScript, 2D. Тексты в игре, комментарии и к�
 
 - `slot/slot.gd`: случайный герой с одной звездой вместо поля 3×3. Поля `epic_guarantee`, `line_stars`, `boost_symbols_needed` в данных уже есть, но не используются.
 - `monsters/monsters.gd`: один враг на волну. Крупье ослаблен константой `STUB_BOSS_STRENGTH`, её надо убрать, когда отряд и монстры станут настоящими.
-- `squad/squad.gd`: обычный удар без умений, Бармен не лечит, слияния нет (лишний герой вытесняет самого слабого), усиления только копятся.
+- Отряд настоящий: слияние и строй в `squad/squad.gd`, умения в `squad/hero.gd`. Баланс с полными волнами ещё не настроен.
 
 - `hideout/`: Ювелир (самоцветы, вещи) и Коллекционер (орбы, сундуки) только показывают текст `soon` из `hideout.json`. Мап-девайс вместо атласа даёт выбор из `difficulties`.
 
@@ -47,6 +47,7 @@ Godot 4.8, GDScript, 2D. Тексты в игре, комментарии и к�
 
     godot --headless --import
     godot --headless --fixed-fps 60 res://tests/tests.tscn
+    godot --headless --fixed-fps 60 res://squad/squad_checks.tscn
 
 Менять вид: запустить игру и посмотреть на экран. Объединять в `main` только после одобрения Max.
 
@@ -55,5 +56,7 @@ Godot 4.8, GDScript, 2D. Тексты в игре, комментарии и к�
     mkdir -p build/web && touch build/.gdignore
     godot --headless --export-release Web build/web/index.html
     python3 tools/pack_web.py build/web <новая папка в /home/user>
+
+Пока монстры заглушка, для показа отряда перед сборкой включить полные волны (`git apply squad/preview_waves.patch`), после сборки убрать (`git apply -R squad/preview_waves.patch`). В ветку это изменение `monsters/` не сохранять.
 
 Папку выложить как отдельный артефакт для каждой ветки, чтобы версии не затирали друг друга.
