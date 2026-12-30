@@ -1,8 +1,0 @@
-{
-  "stock_limit": 3,
-  "boosts": {
-    "attack": { "name": "Ярость", "about": "Атака +50%", "color": "#ff5a4d", "damage_multiplier": 1.5 },
-    "shield": { "name": "Щит", "about": "Поглощает урон, равный половине здоровья", "color": "#5ab0ff", "shield_hp_share": 0.5 },
-    "vampirism": { "name": "Вампиризм", "about": "Лечит на 25% нанесённого урона", "color": "#d04ad0", "lifesteal": 0.25 }
-  }
-}

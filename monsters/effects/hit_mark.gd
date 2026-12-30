@@ -5,9 +5,13 @@ extends Node2D
 var _radius := 0.0
 var _time := 1.0
 var _passed := 0.0
+var _source: Monster
+var _on_full: Callable
 
 
-func setup(at: Vector2, new_radius: float, time: float) -> void:
+func setup(at: Vector2, new_radius: float, time: float, source: Monster, on_full: Callable) -> void:
+	_source = source
+	_on_full = on_full
 	position = at
 	_radius = new_radius
 	_time = time
@@ -16,7 +20,10 @@ func setup(at: Vector2, new_radius: float, time: float) -> void:
 func _physics_process(delta: float) -> void:
 	_passed += delta
 	queue_redraw()
-	if _passed >= _time or GameState.phase != GameState.Phase.BATTLE:
+	if GameState.phase != GameState.Phase.BATTLE or not is_instance_valid(_source) or not _source.is_alive():
+		queue_free()
+	elif _passed >= _time:
+		_on_full.call()
 		queue_free()
 
 

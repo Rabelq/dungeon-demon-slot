@@ -1,11 +1,12 @@
 class_name SlotReel
 extends Control
-## Один барабан: лента символов едет вниз и останавливается на трёх нужных.
+## Один барабан: лента символов едет вниз и останавливается на нужном в середине.
 
 signal ticked  ## Через окно проехал ещё один символ.
 signal stopped
 
 const CELL := 92.0
+const ROWS := 2.0  ## Видна средняя строка и по половине соседних.
 
 var spinning := false
 
@@ -20,7 +21,7 @@ var _slow_time := 0.0
 
 func _init() -> void:
 	clip_contents = true
-	custom_minimum_size = Vector2(CELL, CELL * 3)
+	custom_minimum_size = Vector2(CELL, CELL * ROWS)
 	size = custom_minimum_size
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
@@ -105,12 +106,12 @@ func _draw() -> void:
 		if i + 1 < 0 or i + 1 >= _strip.size():
 			continue
 		var symbol := _strip[i + 1]
-		var center := Vector2(CELL / 2, (i - _scroll + 0.5) * CELL)
+		var center := Vector2(CELL / 2, (i - _scroll + ROWS / 2 - 1) * CELL)
 		draw_circle(center, 38, Color(SymbolArt.color(symbol), 0.10))
 		# На ходу символы вытянуты, это заменяет размытие.
 		if spinning:
 			draw_set_transform(Vector2(0, center.y * -0.22), 0, Vector2(1, 1.22))
-		SymbolArt.draw(self, symbol, center, 25)
+		SymbolArt.draw(self, symbol, center, 29)
 		draw_set_transform(Vector2.ZERO)
 	# Тень сверху и снизу, чтобы барабан казался круглым.
 	for i in 8:

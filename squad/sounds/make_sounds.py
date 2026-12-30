@@ -34,6 +34,4 @@ def save(name, peak, *layers):
         file.writeframes((out * 32767).astype("<i2").tobytes())
 
 
-save("dice", 0.35, *[(at, rng.uniform(0.5, 1), noise(0.04, 110, 5) + thump(900, 600, 0.04, 90)) for at in np.linspace(0, 0.38, 8)])
-save("dice_hit", 0.5, (0, 1.4, thump(200, 55, 0.45, 9)), (0, 0.5, noise(0.35, 14, 10)), (0.03, 0.4, thump(700, 420, 0.06, 60)))
 save("land", 0.5, (0, 1.5, thump(150, 45, 0.5, 8)), (0, 0.6, noise(0.4, 12, 16)))

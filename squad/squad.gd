@@ -1,286 +1,153 @@
 class_name Squad
 extends Node
-## Отряд: принимает героев и усиления из слота, сливает одинаковых, расставляет по ролям.
-## Как герои дерутся, описано в hero.gd.
+## Отряд: принимает воинов из слота, сливает одинаковых, держит башни на поле.
+## Все изменения мест идут через move(), fuse(), sell() и сигнал unit_rolled.
 
 @export var arena: Arena
 
-var _fielded: Array[Dictionary] = []  ## Кто из отряда уже выходил на поле в этой волне, павшие тоже.
-var _falling: Array[Dictionary] = []  ## Кто летит на поле посреди боя: { unit, at, left }.
-var _sounds := {}
-var _shown_boosts := 0  ## Сколько усилений уже учтено у героев на поле.
+## Баф под бит от главного героя: 0.6 значит, что все башни бьют на 60% чаще.
+var beat := 0.0
+var beat_speed := 0.0  ## Добавки от вещей героя сверх бафа, действуют, пока он идёт.
+var beat_damage := 0.0
+
+var _towers := {}  ## Место на поле: башня.
+var _land := AudioStreamPlayer.new()
+var _merge := AudioStreamPlayer.new()
 
 
 func _ready() -> void:
-	for sound: String in ["land"]:
-		_sounds[sound] = SquadEffect.sound(self, sound)
-	Events.run_started.connect(_deploy)
-	Events.hero_rolled.connect(_on_hero_rolled)
-	Events.boost_rolled.connect(_on_boost_rolled)
-	Events.wave_ended.connect(_on_wave_ended)
-	Events.enemy_died.connect(_on_enemy_died)
-	Events.state_changed.connect(_on_state_changed)
-
-
-## Даёт герою усиление из запаса до конца карты. Только между волнами.
-static func give_boost(stock_index: int, unit_index: int) -> bool:
-	if GameState.phase != GameState.Phase.PREP:
-		return false
-	if stock_index >= GameState.boost_stock.size() or unit_index >= GameState.squad.size():
-		return false
-	GameState.squad[unit_index].boosts.append(GameState.boost_stock.pop_at(stock_index))
-	Events.state_changed.emit()
-	return true
-
-
-## Сколько в отряде таких же героев с тем же числом звёзд, считая самого героя.
-static func copies(unit: Dictionary) -> int:
-	return GameState.squad.filter(func(other: Dictionary) -> bool: return _same(unit, other)).size()
-
-
-static func can_merge(unit: Dictionary) -> bool:
-	return unit.stars < int(Data.heroes.scaling.max_stars)
-
-
-static func _same(a: Dictionary, b: Dictionary) -> bool:
-	return a.id == b.id and a.stars == b.stars
-
-
-func _on_hero_rolled(id: String, stars: int, rarity: String) -> void:
-	# Откуда летят фигурки при слиянии. Новичок приходит от левого края.
-	var spots := _formation()
-	for hero in _field():
-		for i in GameState.squad.size():
-			if is_same(hero.unit, GameState.squad[i]):
-				spots[i] = hero.position
-	spots.append(arena.cell_position(Vector2(-0.5, Data.heroes.formation.middle_row)))
-	GameState.squad.append({ "id": id, "stars": stars, "rarity": rarity, "boosts": [] })
-	var merged := _merge(spots)
-	var left := ""
-	if GameState.squad.size() > int(Data.heroes.squad_limit):
-		var extra := _least_useful()
-		left = Data.hero(GameState.squad[extra].id).name
-		GameState.squad.remove_at(extra)
-		merged.remove_at(extra)
-	if GameState.phase == GameState.Phase.BATTLE:
-		_reinforce(merged)
-	else:
-		_deploy()
-		_show_merges(merged)
-	if left:
-		SquadEffect.popup(arena, Arena.SIZE / 2, "Отряд полон, уходит " + left, Color("f6e6c8"), 20, 2.0)
-	Events.state_changed.emit()
-
-
-## Бойцы отряда на поле, без главного героя.
-func _field() -> Array:
-	return get_tree().get_nodes_in_group("heroes").filter(func(hero: Fighter) -> bool: return hero is Hero and not hero.unit.is_empty())
-
-
-## Посреди боя: слившиеся и лишние уходят, новичок падает на своё место в строю.
-## Раненые дерутся дальше как есть, павшие ждут конца волны. Слияние павших возвращает их в бой одним бойцом.
-func _reinforce(sources: Array[Array]) -> void:
-	var stays := func(unit: Dictionary) -> bool:
-		return GameState.squad.any(func(other: Dictionary) -> bool: return is_same(unit, other))
-	for hero: Hero in _field():
-		if not stays.call(hero.unit):
-			hero.leave()
-	_falling = _falling.filter(func(fall: Dictionary) -> bool: return stays.call(fall.unit))
-	var spots := _formation()
-	for i in GameState.squad.size():
-		var unit := GameState.squad[i]
-		if _fielded.any(func(other: Dictionary) -> bool: return is_same(unit, other)):
-			continue
-		_fielded.append(unit)
-		var time: float = Data.heroes.drop.fall_time
-		var stats := Data.hero(unit.id)
-		var rim := Data.rarity_color(unit.rarity)
-		_falling.append({ "unit": unit, "at": spots[i], "left": time })
-		if not sources[i].is_empty():
-			SquadEffect.gather(arena, sources[i], spots[i], stats, rim, time)
-		SquadEffect.drop(arena, spots[i], stats, rim, time)
-
-
-func _physics_process(delta: float) -> void:
-	for fall: Dictionary in _falling.duplicate():
-		# Удар при падении мог закончить волну, тогда весь отряд уже расставлен заново.
-		if GameState.phase != GameState.Phase.BATTLE:
-			return
-		fall.left -= delta
-		if fall.left <= 0:
-			_falling.erase(fall)
-			_land(fall.unit, fall.at)
-
-
-func _land(unit: Dictionary, at: Vector2) -> void:
-	var drop: Dictionary = Data.heroes.drop
-	var hero := _place_unit(unit, at)
-	SquadEffect.landing(arena, at, drop.radius * Arena.CELL, hero.rim)
-	var stars := ", звёзд %d" % unit.stars if unit.stars > 1 else ""
-	SquadEffect.popup(arena, at, "%s в бою%s!" % [hero.stats.name, stars], hero.rim.lerp(Color("fff0bd"), 0.6), 26, 1.6)
-	if arena.is_visible_in_tree():
-		_sounds.land.play()
-	arena.shake(4)
-	hero.land(drop)
-
-
-## Три одинаковых с равными звёздами становятся одним, у него на звезду больше.
-## Редкость берётся лучшая из трёх, усиления складываются.
-## Возвращает по каждому герою отряда точки, откуда он слился (пусто, если не сливался).
-func _merge(spots: Array[Vector2]) -> Array[Array]:
-	var sources: Array[Array] = []
-	for unit in GameState.squad:
-		sources.append([])
-	var group := _find_group()
-	while not group.is_empty():
-		var first := group[0]
-		var result: Dictionary = GameState.squad[first].duplicate(true)
-		result.stars += 1
-		result.erase("fallen")
-		var from: Array = [spots[first]]
-		for i in range(group.size() - 1, 0, -1):
-			var other := group[i]
-			var unit := GameState.squad[other]
-			if _rarity_power(unit) > _rarity_power(result):
-				result.rarity = unit.rarity
-			result.boosts.append_array(unit.boosts)
-			from.append(spots[other])
-			GameState.squad.remove_at(other)
-			spots.remove_at(other)
-			sources.remove_at(other)
-		GameState.squad[first] = result
-		sources[first] = from
-		group = _find_group()
-	return sources
-
-
-func _find_group() -> Array[int]:
-	for unit in GameState.squad:
-		if not can_merge(unit):
-			continue
-		var group: Array[int] = []
-		for i in GameState.squad.size():
-			if _same(unit, GameState.squad[i]):
-				group.append(i)
-			if group.size() == int(Data.heroes.scaling.merge_count):
-				return group
-	return []
-
-
-## Кому уйти из полного отряда: самому слабому. Герои с усилениями и те,
-## кому до слияния не хватает одного, уходят в последнюю очередь.
-func _least_useful() -> int:
-	var worst := 0
-	for i in GameState.squad.size():
-		if _usefulness(GameState.squad[i]) < _usefulness(GameState.squad[worst]):
-			worst = i
-	return worst
-
-
-func _usefulness(unit: Dictionary) -> Array:
-	var near_merge := can_merge(unit) and copies(unit) > 1
-	return [int(not unit.boosts.is_empty()), unit.stars, int(near_merge), _rarity_power(unit)]
-
-
-func _rarity_power(unit: Dictionary) -> float:
-	return Data.heroes.scaling.rarity_multiplier[unit.rarity]
-
-
-func _show_merges(sources: Array[Array]) -> void:
-	for i in sources.size():
-		if sources[i].is_empty():
-			continue
-		var unit := GameState.squad[i]
-		var stats := Data.hero(unit.id)
-		var to := _formation()[i]
-		SquadEffect.merge(arena, sources[i], to, stats, Data.rarity_color(unit.rarity))
-		SquadEffect.popup(arena, to, "%s: звёзд %d" % [stats.name, unit.stars], Color("f2b84b"), 20, 1.8)
-
-
-func _on_boost_rolled(id: String) -> void:
-	if GameState.boost_stock.size() < int(Data.boosts.stock_limit):
-		GameState.boost_stock.append(id)
-		Events.state_changed.emit()
-	else:
-		SquadEffect.popup(arena, Arena.SIZE / 2, "Запас усилений полон", Color("f6e6c8"), 20, 2.0)
-
-
-## Отданное усиление сразу видно на поле.
-func _on_state_changed() -> void:
-	if GameState.phase == GameState.Phase.PREP and _count_boosts() != _shown_boosts:
-		_deploy()
-
-
-func _count_boosts() -> int:
-	return GameState.squad.reduce(func(sum: int, unit: Dictionary) -> int: return sum + unit.boosts.size(), 0)
-
-
-## Шулер получает золото за тех, кого добил сам.
-func _on_enemy_died(_id: String, _gold: int) -> void:
-	var killer := Hero.striking
-	if killer == null or GameState.phase != GameState.Phase.BATTLE or not killer.stats.has("gold_per_kill"):
-		return
-	GameState.add_gold(int(killer.stats.gold_per_kill))
-	SquadEffect.popup(arena, killer.position, "+%d золото" % killer.stats.gold_per_kill, Color("f2b84b"))
-
-
-## После волны отряд возвращается на места, павшие встают, здоровье полное.
-func _on_wave_ended(_wave: int) -> void:
-	if GameState.phase == GameState.Phase.PREP:
-		_deploy()
-
-
-func _deploy() -> void:
-	for hero in get_tree().get_nodes_in_group("heroes"):
-		hero.remove_from_group("heroes")
-		hero.queue_free()
-	_shown_boosts = _count_boosts()
-	_falling.clear()
-	_fielded = GameState.squad.duplicate()
-	var formation: Dictionary = Data.heroes.formation
-	var main := _place("main_hero", Data.heroes.main_hero.duplicate(), [], arena.cell_position(Vector2(formation.columns.main, formation.middle_row)))
-	main.rim = Color("f2b84b")
-	main.died.connect(func(_hero: Fighter) -> void: Events.main_hero_died.emit())
-	var spots := _formation()
-	for i in GameState.squad.size():
-		GameState.squad[i].erase("fallen")
-		_place_unit(GameState.squad[i], spots[i])
-
-
-func _place_unit(unit: Dictionary, at: Vector2) -> Hero:
-	var hero := _place(unit.id, Data.hero_stats(unit.id, unit.stars, unit.rarity), unit.boosts, at)
-	hero.unit = unit
-	hero.died.connect(func(_hero: Fighter) -> void:
-		unit.fallen = true
-		Events.state_changed.emit())
-	hero.stars = unit.stars
-	hero.rim = Data.rarity_color(unit.rarity)
-	return hero
-
-
-## Места в строю: столбец по роли, внутри столбца ровно по высоте.
-func _formation() -> Array[Vector2]:
-	var formation: Dictionary = Data.heroes.formation
-	var rows := {}
-	for i in GameState.squad.size():
-		var column: float = formation.columns[Data.hero(GameState.squad[i].id).role]
-		if not rows.has(column):
-			rows[column] = []
-		rows[column].append(i)
-	var spots: Array[Vector2] = []
-	spots.resize(GameState.squad.size())
-	for column: float in rows:
-		var row: Array = rows[column]
-		var step := minf(formation.row_step, formation.rows / maxi(row.size() - 1, 1))
-		for place in row.size():
-			var shift: float = formation.stagger * (1 if place % 2 == 1 else -1) if row.size() > 1 else 0.0
-			var y: float = formation.middle_row + (place - (row.size() - 1) / 2.0) * step
-			spots[row[place]] = arena.cell_position(Vector2(column + shift, y))
-	return spots
-
-
-func _place(id: String, stats: Dictionary, boosts: Array, at: Vector2) -> Hero:
-	var hero := Hero.new()
-	hero.setup_hero(id, stats, arena, boosts, at)
+	_land.stream = load("res://squad/sounds/land.wav")
+	_merge.stream = load("res://slot/sounds/boost.wav")
+	for player: AudioStreamPlayer in [_land, _merge]:
+		player.volume_db = -6
+		add_child(player)
+	var hero := MainHero.new()
+	hero.position = Data.point(Data.field.hero)
 	arena.fighters.add_child(hero)
-	return hero
+	Events.run_started.connect(_reset)
+	Events.hideout_entered.connect(_reset)
+	Events.unit_rolled.connect(_on_unit_rolled)
+	Events.beat_dropped.connect(func(effect: Dictionary) -> void:
+		beat_speed = effect.get("attack_speed", 0.0)
+		beat_damage = effect.get("damage", 0.0))
+	Events.beat_buff_started.connect(func(strength: float, _duration: float) -> void: _set_beat(strength))
+	Events.beat_buff_ended.connect(_set_beat.bind(0.0))
+
+
+## Сплавить двух воинов в одного на месте второго. Дальше он может сразу слиться в тройку.
+func fuse(from: int, to: int) -> void:
+	if not Units.can_fuse(GameState.places[from], GameState.places[to]):
+		return
+	var unit := Units.fused(GameState.places[from], GameState.places[to])
+	GameState.places[from] = {}
+	GameState.places[to] = unit
+	var at := place_position(to)
+	SquadEffect.merge(arena, [place_position(from), at], at, Units.color(unit.substance))
+	SquadEffect.popup(arena, at, Units.info(unit.substance).name + "!", Color("ffd76a") if Units.is_special(unit.substance) else Color("f6e6c8"), 26, 2.0)
+	_play(_merge)
+	_merge_all()
+	_sync()
+	Events.state_changed.emit()
+
+
+## Переставить воина. Если место занято, воины меняются местами.
+func move(from: int, to: int) -> void:
+	if from == to or GameState.places[from].is_empty():
+		return
+	var unit := GameState.places[from]
+	GameState.places[from] = GameState.places[to]
+	GameState.places[to] = unit
+	_sync()
+	_play(_land)
+	Events.state_changed.emit()
+
+
+func sell(from: int) -> void:
+	var unit := GameState.places[from]
+	if unit.is_empty():
+		return
+	GameState.places[from] = {}
+	_sync()
+	GameState.add_coins(Units.sell_price(unit))
+
+
+func _on_unit_rolled(warrior: String, element: String, boost: String) -> void:
+	var unit := Units.create(warrior, element, boost)
+	var place := _free_place()
+	if place < 0:
+		# Пока крутились барабаны, ячейки заняли: воин сразу продан.
+		GameState.add_coins(Units.sell_price(unit))
+		SquadEffect.popup(arena, arena.to_field(Vector2(Arena.VIEW.x / 2, 440)), "Мест нет, воин продан", Color("f6e6c8"), 20, 2.0)
+		return
+	GameState.places[place] = unit
+	_merge_all()
+	_sync()
+	Events.state_changed.emit()
+
+
+## Сначала ячейки, потом поле.
+func _free_place() -> int:
+	var pads := GameState.pad_count()
+	for i in range(pads, GameState.places.size()) + range(pads):
+		if GameState.places[i].is_empty():
+			return i
+	return -1
+
+
+func _merge_all() -> void:
+	var group := Units.find_merge()
+	while not group.is_empty():
+		var unit := Units.merged(group.map(func(i: int) -> Dictionary: return GameState.places[i]))
+		var spots := group.map(place_position)
+		for i in group:
+			GameState.places[i] = {}
+		GameState.places[group[0]] = unit
+		SquadEffect.merge(arena, spots, spots[0], Units.color(unit.substance))
+		SquadEffect.popup(arena, spots[0], "%s: тир %d" % [Data.warrior(unit.warrior).name, unit.tier], Color("ffd76a"), 22, 1.8)
+		_play(_merge)
+		group = Units.find_merge()
+
+
+## Середина места в координатах поля, ячейки лежат под полем.
+func place_position(index: int) -> Vector2:
+	if index < GameState.pad_count():
+		return Arena.pad(index)
+	return arena.to_field(SquadBoard.cell_rect(index - GameState.pad_count()).get_center())
+
+
+## Башни на поле приводятся к тому, что записано в местах.
+func _sync() -> void:
+	for i in GameState.pad_count():
+		var unit: Dictionary = GameState.places[i] if i < GameState.places.size() else {}
+		var tower: Tower = _towers.get(i)
+		if tower != null and is_same(tower.unit, unit):
+			continue
+		if tower != null:
+			tower.queue_free()
+			_towers.erase(i)
+		if not unit.is_empty():
+			tower = Tower.new()
+			tower.setup(unit, arena, self)
+			tower.position = Arena.pad(i)
+			arena.fighters.add_child(tower)
+			_towers[i] = tower
+
+
+func _reset() -> void:
+	beat = 0
+	for tower: Tower in _towers.values():
+		tower.queue_free()
+	_towers.clear()
+	_sync()
+
+
+func _set_beat(strength: float) -> void:
+	beat = strength
+	if strength == 0:
+		beat_speed = 0
+		beat_damage = 0
+
+
+func _play(player: AudioStreamPlayer) -> void:
+	if arena.is_visible_in_tree():
+		player.play()

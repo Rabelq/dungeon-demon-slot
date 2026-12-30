@@ -45,9 +45,8 @@ func _refresh() -> void:
 	speed_button.text = "Скорость ×2" if speed_button.button_pressed else "Скорость ×1"
 	wave_label.text = "Волна %d из %d   %s" % [GameState.wave, GameState.last_wave(), Data.waves.difficulties[GameState.difficulty].name]
 	gold_label.text = "Золото: %d" % GameState.gold
-	start_button.visible = GameState.phase == GameState.Phase.PREP
-	start_button.disabled = GameState.slot_busy
-	start_button.text = "Начать волну %d" % GameState.wave
+	start_button.disabled = GameState.phase != GameState.Phase.PREP
+	start_button.text = "Волна %d" % GameState.wave if start_button.disabled else "Начать\nволну %d" % GameState.wave
 
 
 func _show_result(victory: bool) -> void:

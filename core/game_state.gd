@@ -6,12 +6,12 @@ enum Phase { PREP, BATTLE, RESULT, HIDEOUT }
 var phase := Phase.PREP
 var difficulty := 0
 var wave := 1  ## Волна, которая идёт или начнётся следующей.
-var spins := 0
-var charge := 0  ## Убийств с последней заряженной крутки.
-var charged_spins := 0  ## Сколько круток на этой карте дали убийства.
+var coins := 0  ## Монеты с монстров, на них крутят слот. Только на этой карте.
+var spins_made := 0  ## Сколько раз крутили на этой карте, от этого растёт цена.
+var hero_hp := 0  ## Здоровье главного героя, между волнами не восстанавливается.
 var run_gold := 0  ## Золото, заработанное на этой карте.
 var victory := false
-var slot_busy := false  ## Барабаны крутятся или игрок выбирает героя. Меняет только слот.
+var slot_busy := false  ## Барабаны крутятся или ещё не отдал воина. Меняет только слот.
 
 # Копится между картами.
 var gold := 0
@@ -20,15 +20,15 @@ var maps_done: Array[String] = []  ## Пройденные карты атлас
 var tar := 0  ## Адский дёготь, им мажут карты.
 var map_mods: Dictionary = {}  ## Намазанные карты: { карта: [усиления] }.
 
-# Меняет только отряд. Боец: { id, stars, rarity, boosts }, павший в этой волне ещё и fallen.
-var squad: Array[Dictionary] = []
-var boost_stock: Array[String] = []
+# Меняет только отряд. Сначала места на поле, затем ячейки внизу. Пустое место: {}.
+# Воин: { warrior, substance, tier, worth }, правила в squad/units.gd.
+var places: Array[Dictionary] = []
 
 
 func _ready() -> void:
 	Events.enemy_died.connect(_on_enemy_died)
 	Events.wave_cleared.connect(_on_wave_cleared)
-	Events.main_hero_died.connect(_on_main_hero_died)
+	Events.enemy_leaked.connect(_on_enemy_leaked)
 
 
 func last_wave() -> int:
@@ -56,44 +56,70 @@ func start_run(new_difficulty: int) -> void:
 	phase = Phase.PREP
 	wave = 1
 	run_gold = 0
-	charge = 0
-	charged_spins = 0
 	victory = false
 	slot_busy = false
-	squad.clear()
-	boost_stock.clear()
-	spins = int(Data.slot.start_spins)
+	hero_hp = int(Data.heroes.main_hero.hp)
+	places.clear()
+	for i in pad_count() + int(Data.field.bench):
+		places.append({})
+	spins_made = 0
+	var start_spins := int(Data.slot.start_spins)
 	for upgrade in owned_upgrades("spins"):
-		spins += int(upgrade.value)
-	spins = maxi(spins + int(Data.waves.difficulties[difficulty].get("spins", 0)), 1)
+		start_spins += int(upgrade.value)
+	start_spins += int(Data.waves.difficulties[difficulty].get("spins", 0))
+	coins = 0
+	for i in maxi(start_spins, 1):
+		coins += _price_after(i)
 	Events.run_started.emit()
 	Events.state_changed.emit()
 
 
 func start_wave() -> void:
-	if phase != Phase.PREP or slot_busy:
+	if phase != Phase.PREP:
 		return
 	phase = Phase.BATTLE
 	Events.wave_started.emit(wave)
 	Events.state_changed.emit()
 
 
-func can_spin() -> bool:
-	return phase in [Phase.PREP, Phase.BATTLE] and spins > 0 and not slot_busy
+## Сколько мест на поле. В places они идут первыми, за ними ячейки.
+func pad_count() -> int:
+	return Arena.pads().size()
 
 
-## Сколько убийств нужно на следующую крутку. С каждой заряженной круткой больше.
-func charge_need() -> int:
-	return int(Data.slot.charge.first) + charged_spins * int(Data.slot.charge.growth)
+func has_free_cell() -> bool:
+	return places.slice(pad_count()).any(func(unit: Dictionary) -> bool: return unit.is_empty())
+
+
+## Цена следующей крутки. Закреплённый барабан дороже.
+func spin_price(holding := false) -> int:
+	var factor: float = Data.slot.price.hold
+	for upgrade in owned_upgrades("hold"):
+		factor = upgrade.value
+	return ceili(_price_after(spins_made) * (factor if holding else 1.0))
+
+
+func _price_after(spins: int) -> int:
+	return floori(Data.slot.price.first + Data.slot.price.growth * spins)
+
+
+func can_spin(holding := false) -> bool:
+	return phase in [Phase.PREP, Phase.BATTLE] and not slot_busy and coins >= spin_price(holding) and has_free_cell()
 
 
 ## Слот вызывает это перед каждой круткой. false значит, что крутить нельзя.
-func use_spin() -> bool:
-	if not can_spin():
+func use_spin(holding := false) -> bool:
+	if not can_spin(holding):
 		return false
-	spins -= 1
+	coins -= spin_price(holding)
+	spins_made += 1
 	Events.state_changed.emit()
 	return true
+
+
+func add_coins(amount: int) -> void:
+	coins += amount
+	Events.state_changed.emit()
 
 
 func add_gold(amount: int) -> void:
@@ -123,33 +149,25 @@ func owned_upgrades(type: String) -> Array:
 	)
 
 
-## Набор символов слота с учётом купленных замен: { символ: сколько штук }.
-func slot_symbols() -> Dictionary:
-	var symbols: Dictionary = Data.slot.symbols.duplicate()
-	for upgrade in owned_upgrades("swap"):
-		symbols[upgrade.from] -= 1
-		symbols[upgrade.to] += 1
-	return symbols
+## Сумма купленных надбавок одного вида: "clean" или "coins".
+func bonus(type: String) -> float:
+	return owned_upgrades(type).reduce(func(sum: float, upgrade: Dictionary) -> float: return sum + upgrade.value, 0.0)
 
 
-## Шансы рамки с учётом улучшения: { редкость: вес }.
-func frame_weights() -> Dictionary:
-	var better := owned_upgrades("frame")
-	return Data.slot.frame if better.is_empty() else better.back().value
-
-
-func _on_enemy_died(_enemy_id: String, amount: int) -> void:
+func _on_enemy_died(_enemy_id: String, new_gold: int, new_coins: int) -> void:
 	if phase != Phase.BATTLE:
 		return
-	charge += 1
-	var charged := charge >= charge_need()
-	if charged:
-		charge = 0
-		charged_spins += 1
-		spins += 1
-	add_gold(amount)
-	if charged:
-		Events.spin_charged.emit()
+	coins += new_coins
+	add_gold(new_gold)
+
+
+func _on_enemy_leaked(_enemy_id: String, bite: int) -> void:
+	if phase != Phase.BATTLE:
+		return
+	hero_hp = maxi(hero_hp - bite, 0)
+	Events.state_changed.emit()
+	if hero_hp == 0:
+		_finish(false)
 
 
 func _on_wave_cleared(cleared: int) -> void:
@@ -160,14 +178,9 @@ func _on_wave_cleared(cleared: int) -> void:
 		return
 	phase = Phase.PREP
 	wave += 1
-	spins += int(Data.slot.spins_per_wave)
+	coins += int(Data.slot.wave_coins)
 	Events.wave_ended.emit(cleared)
 	Events.state_changed.emit()
-
-
-func _on_main_hero_died() -> void:
-	if phase == Phase.BATTLE:
-		_finish(false)
 
 
 func _finish(won: bool) -> void:
