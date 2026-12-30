@@ -33,3 +33,7 @@ signal spin_charged
 # strength 0.6 значит +60%, duration в секундах. Конец бафа всегда приходит вторым сигналом.
 signal beat_buff_started(strength: float, duration: float)
 signal beat_buff_ended
+# Приходит на том же ударе, чуть раньше beat_buff_started. effect: строка из drummer/data/beat_effects.json,
+# чтобы вещь героя могла менять бит: attack_speed и damage (добавка башням сверх strength),
+# enemy_slow (доля, 1 значит корни) и enemy_slow_time (секунды). Нет ключа, нет и действия.
+signal beat_dropped(effect: Dictionary)
