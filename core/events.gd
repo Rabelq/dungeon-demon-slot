@@ -28,3 +28,8 @@ signal state_changed
 
 # База сообщает: убийства зарядили слот, на счету новая крутка.
 signal spin_charged
+
+# Барабанщик сообщает, слушают башни. Баф начался на ударе «тудун»:
+# strength 0.6 значит +60%, duration в секундах. Конец бафа всегда приходит вторым сигналом.
+signal beat_buff_started(strength: float, duration: float)
+signal beat_buff_ended
