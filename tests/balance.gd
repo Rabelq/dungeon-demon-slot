@@ -21,6 +21,7 @@ func _ready() -> void:
 		GameState.upgrades.append(Data.slot.upgrades[i].id)
 	var main: Node = load("res://core/main.tscn").instantiate()
 	add_child(main)
+	main.hide()  # Без рисования прогон быстрее.
 	var bot := Bot.new()
 	add_child(bot)
 	bot.setup(main)
