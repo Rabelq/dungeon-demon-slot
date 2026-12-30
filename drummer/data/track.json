@@ -1,0 +1,61 @@
+{
+	"_о_файле": "Разметка музыки. Все числа beat в четвертях от начала круга. Число track_cycles нужно только make_track.py. Новую музыку положить вместо drummer/music/track.ogg и поправить bpm, offset, cycle_beats и удары.",
+	"bpm": 140,
+	"offset": 0.0,
+	"cycle_beats": 32,
+	"track_cycles": 4,
+	"phases": [
+		{ "id": "calm", "from": 0, "name": "Затишье" },
+		{ "id": "build", "from": 8, "name": "Бит нарастает" },
+		{ "id": "signal", "from": 20, "name": "Тун-тун-тун..." },
+		{ "id": "buff", "from": 24, "name": "ТУДУН!" }
+	],
+	"hits": [
+		{ "beat": 0, "power": 0.25, "drum": "left" },
+		{ "beat": 2, "power": 0.2, "drum": "right" },
+		{ "beat": 4, "power": 0.25, "drum": "left" },
+		{ "beat": 6, "power": 0.2, "drum": "right" },
+
+		{ "beat": 8, "power": 0.35, "drum": "left" },
+		{ "beat": 9.5, "power": 0.25, "drum": "right" },
+		{ "beat": 10, "power": 0.35, "drum": "left" },
+		{ "beat": 11, "power": 0.3, "drum": "right" },
+
+		{ "beat": 12, "power": 0.45, "drum": "left" },
+		{ "beat": 13, "power": 0.35, "drum": "right" },
+		{ "beat": 13.5, "power": 0.35, "drum": "left" },
+		{ "beat": 14, "power": 0.45, "drum": "right" },
+		{ "beat": 15, "power": 0.4, "drum": "left" },
+		{ "beat": 15.5, "power": 0.4, "drum": "right" },
+
+		{ "beat": 16, "power": 0.5, "drum": "left" },
+		{ "beat": 16.5, "power": 0.4, "drum": "right" },
+		{ "beat": 17, "power": 0.5, "drum": "left" },
+		{ "beat": 17.5, "power": 0.4, "drum": "right" },
+		{ "beat": 18, "power": 0.55, "drum": "left" },
+		{ "beat": 18.25, "power": 0.4, "drum": "right" },
+		{ "beat": 18.5, "power": 0.55, "drum": "left" },
+		{ "beat": 18.75, "power": 0.45, "drum": "right" },
+		{ "beat": 19, "power": 0.6, "drum": "left" },
+		{ "beat": 19.25, "power": 0.5, "drum": "right" },
+		{ "beat": 19.5, "power": 0.6, "drum": "left" },
+
+		{ "beat": 20, "power": 0.8, "drum": "left", "word": "ТУН" },
+		{ "beat": 21, "power": 0.85, "drum": "right", "word": "ТУН" },
+		{ "beat": 22, "power": 0.9, "drum": "left", "word": "ТУН" },
+		{ "beat": 23.5, "power": 0.8, "drum": "right", "word": "ТУ" },
+		{ "beat": 24, "power": 1.0, "drum": "both", "word": "ДУН!" },
+
+		{ "beat": 25, "power": 0.6, "drum": "right" },
+		{ "beat": 25.5, "power": 0.5, "drum": "left" },
+		{ "beat": 26, "power": 0.7, "drum": "both" },
+		{ "beat": 27, "power": 0.6, "drum": "left" },
+		{ "beat": 27.5, "power": 0.6, "drum": "right" },
+		{ "beat": 28, "power": 0.8, "drum": "both" },
+		{ "beat": 29, "power": 0.6, "drum": "right" },
+		{ "beat": 29.5, "power": 0.5, "drum": "left" },
+		{ "beat": 30, "power": 0.7, "drum": "both" },
+		{ "beat": 31, "power": 0.6, "drum": "left" },
+		{ "beat": 31.5, "power": 0.5, "drum": "right" }
+	]
+}

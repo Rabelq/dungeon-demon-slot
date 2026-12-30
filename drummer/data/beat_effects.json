@@ -1,0 +1,9 @@
+{
+	"default": "rage",
+	"effects": {
+		"rage": { "name": "Ярость: урон и скорость", "color": "#f2b84b", "strength": 0.6 },
+		"speed": { "name": "Скорострельность", "color": "#6fd0ff", "strength": 0.0, "attack_speed": 1.13 },
+		"damage": { "name": "Тяжёлый удар", "color": "#ff6a3d", "strength": 0.0, "damage": 1.5 },
+		"roots": { "name": "Корни", "color": "#7be08a", "strength": 0.2, "enemy_slow": 1.0, "enemy_slow_time": 1.5 }
+	}
+}

@@ -11,6 +11,7 @@ Godot 4.8, GDScript, 2D. Тексты в игре, комментарии и к�
 | `monsters/` | задача «Монстры» |
 | `squad/` | задача «Отряд» |
 | `hideout/` | задача «Хайдаут» |
+| `drummer/` | задача «Барабанщик» |
 | `cheats/` | твикер для тестов, добавлять могут все |
 
 Чужие папки не трогать. Нужна правка в базе: сделать её отдельным изменением, чтобы она попала во все ветки.
@@ -28,6 +29,7 @@ Godot 4.8, GDScript, 2D. Тексты в игре, комментарии и к�
 | Монстры | `enemy_died(enemy_id, gold)` | база, отряд |
 | Монстры | `wave_cleared(wave)`, один раз, когда пали все враги волны | база |
 | Отряд | `main_hero_died` | база |
+| Барабанщик | `beat_dropped(effect)`, `beat_buff_started(strength, duration)`, `beat_buff_ended` | башни, враги |
 
 - Состояние карты в `GameState`. Перед круткой слот вызывает `use_spin()`. Крутить можно и до волны, и в бою. Пока слот крутится или ждёт выбора героя, он держит `slot_busy`, и волну начать нельзя. `squad` и `boost_stock` меняет только отряд, после изменения посылает `Events.state_changed`.
 - Герои и враги наследуют `Fighter`: переопределять `_choose_target()` и `_act()`.
@@ -53,6 +55,15 @@ Godot 4.8, GDScript, 2D. Тексты в игре, комментарии и к�
 - Новый герой в бою падает на своё место и бьёт вокруг (`drop` в `heroes.json`, `Squad._reinforce`). Раненые не лечатся, павшие ждут конца волны (`fallen` в записи бойца), но слияние с павшим возвращает его.
 - Бросок костей главного героя: `squad/dice.gd`, числа `main_hero.dice` в `heroes.json`. Урон растёт с волной вместе со здоровьем врагов. Q или кнопка бьют в гущу, нажатие на поле бьёт туда, дубль даёт бросить сразу.
 - Звуки отряда временные, их собирает `squad/sounds/make_sounds.py`.
+
+## Барабанщик
+
+- Главный герой в центре бьёт в барабаны, на «тудун» башни на пару секунд получают баф. Пока отдельный полигон `drummer/drummer_test.tscn`, в игру не подключён. Подключить: сцена `drummer/drummer.tscn`, методы `start()` и `stop()`, полоска `drummer/beat_bar.gd` в поле `beat_bar`.
+- `strength` 0.6 значит +60%. `beat_buff_ended` приходит всегда, и при остановке музыки, свой таймер башням не нужен.
+- Что делает «тудун», записано в `drummer/data/beat_effects.json`, выбирает `Drummer.effect_id`. Так вещи героя будут менять бит. Примеры слушателей: `test_tower.gd`, `test_target.gd`.
+- Время берётся из музыки (`beat_clock.gd`), а не из таймеров. Удары героя и части бита размечены в `drummer/data/track.json`.
+- Музыка временная, её собирает `drummer/music/make_track.py` из той же разметки. Заменить: положить свой `drummer/music/track.ogg` с целым числом кругов и поправить `bpm`, `offset`, `cycle_beats`, `phases`, `hits`.
+- Тряска двигает `canvas_transform` окна, поле `Arena` не трогает.
 
 ## Твикер
 
@@ -80,6 +91,7 @@ Godot 4.8, GDScript, 2D. Тексты в игре, комментарии и к�
     godot --headless --fixed-fps 60 res://tests/tests.tscn
     godot --headless --fixed-fps 60 res://squad/squad_checks.tscn
     godot --headless --fixed-fps 60 res://monsters/monsters_checks.tscn
+    godot --headless --fixed-fps 60 res://drummer/drummer_checks.tscn
 
 Менять вид: запустить игру и посмотреть на экран. Объединять в `main` только после одобрения Max.
 
