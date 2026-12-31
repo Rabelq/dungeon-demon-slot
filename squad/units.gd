@@ -85,6 +85,11 @@ static func stats(unit: Dictionary) -> Dictionary:
 		result.damage *= Data.elements.alloy.damage
 	result.interval /= 1 + result.traits.speed
 	result.range *= 1 + result.traits.range + scaling.tier_range * (unit.tier - 1)
+	# Улучшения из хайдаута действуют на всех одинаково.
+	result.damage *= 1 + GameState.bonus("damage")
+	result.interval /= 1 + GameState.bonus("speed")
+	result.range *= 1 + GameState.bonus("range")
+	result.traits.crit += GameState.bonus("crit")
 	return result
 
 
@@ -180,4 +185,4 @@ static func merged(units: Array) -> Dictionary:
 
 ## Монеты за продажу: доля цены первой крутки за каждого вложенного воина.
 static func sell_price(unit: Dictionary) -> int:
-	return maxi(floori(Data.slot.price.first * Data.heroes.scaling.sell_share * unit.worth), 1)
+	return maxi(floori(Data.slot.price.first * (Data.heroes.scaling.sell_share + GameState.bonus("pawn")) * unit.worth), 1)

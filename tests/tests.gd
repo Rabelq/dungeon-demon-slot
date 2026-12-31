@@ -113,17 +113,20 @@ func _test_coins() -> void:
 	check(spins == int(Data.slot.start_spins), "на старте монет на %d крутки" % spins)
 	check(GameState.spin_price() > price, "каждая крутка дороже прошлой")
 	check(GameState.spin_price(true) > GameState.spin_price(), "с закреплённым барабаном дороже")
-	GameState.gold = 1000
-	var prices: Array[int] = []
-	for upgrade: Dictionary in Data.slot.upgrades:
-		prices.append(GameState.upgrade_price())
-		check(GameState.buy_upgrade(upgrade.id), "куплено: " + upgrade.name)
-	check(prices == ([80, 92, 106, 122, 140] as Array[int]), "цены 80, 92, 106, 122, 140")
-	check(not GameState.buy_upgrade("spin_1"), "дважды купить нельзя")
+	check(GameState.cheapest_upgrade() == 70 and not GameState.buy_upgrade("spin"), "без золота не продают")
+	GameState.gold = 100000
+	var rising := true
+	for group: Dictionary in Data.slot.upgrades:
+		check(group.values.size() == group.prices.size() and range(1, group.prices.size()).all(func(i: int) -> bool: return group.prices[i] > group.prices[i - 1]), "уровни дорожают: " + group.name)
+		while GameState.buy_upgrade(group.id):
+			pass
+		rising = rising and GameState.upgrade_level(group.id) == group.values.size()
+	check(rising and GameState.upgrades.size() == Data.upgrades.size() and GameState.cheapest_upgrade() == 0, "куплено всё: улучшений %d, уровней %d, золота на них %d" % [Data.slot.upgrades.size(), Data.upgrades.size(), 100000 - GameState.gold])
+	check(not GameState.buy_upgrade("spin"), "сверх последнего уровня купить нельзя")
 	var weak := 0
 	for i in 4000:
 		weak += int(Units.is_weak(SlotRules.unit(SlotRules.roll([], -1)).substance))
-	check(weak > 200 and weak < 550, "«Чистые колбы»: слабых %d из 4000, без них было бы около 750" % weak)
+	check(weak > 80 and weak < 330, "«Чистые колбы»: слабых %d из 4000, без них было бы около 750" % weak)
 	_reset_progress()
 
 
@@ -194,6 +197,11 @@ func _test_save() -> void:
 	_reset_progress()
 	SaveFile.read(path)
 	check(GameState.gold == 5 and GameState.upgrades.is_empty() and GameState.maps_done.is_empty() and Atlas.mods("vip").is_empty(), "то, чего в игре больше нет, пропускается")
+	file = FileAccess.open(path, FileAccess.WRITE)
+	file.store_string('{"upgrades": ["spin_1", "coins"]}')
+	file.close()
+	SaveFile.read(path)
+	check(GameState.upgrades == (["spin_1", "coins_1"] as Array[String]), "улучшения из старого сохранения не пропали")
 	DirAccess.remove_absolute(path)
 	SaveFile.read(path)
 	_reset_progress()
@@ -439,7 +447,7 @@ func _test_cheats() -> void:
 	press.call("Золото: +1000")
 	check(GameState.gold == 1000, "выдано 1000 золота")
 	press.call("Улучшения: Все")
-	check(GameState.upgrades.size() == Data.slot.upgrades.size(), "выданы все улучшения")
+	check(GameState.upgrades.size() == Data.upgrades.size(), "выданы все улучшения")
 	press.call("Улучшения: Снять все")
 	press.call("Дёготь: +10")
 	press.call("Атлас: Открыть т4")
@@ -459,7 +467,7 @@ func _test_cheats() -> void:
 	press.call("Волна: Победить волну")
 	await _wait_for_wave()
 	check(GameState.victory, "«Победить волну» добивает и босса, и тех, кто ещё не вышел")
-	check(main.get_node("%ResultText").text.contains("Механика"), "в итоге видно, сколько осталось до улучшения")
+	check(main.get_node("%ResultText").text.contains("в хайдауте"), "в итоге видно, сколько осталось до улучшения")
 	main.free()
 	_reset_progress()
 
@@ -482,8 +490,9 @@ func _test_hideout() -> void:
 			continue
 		hideout.go_to(spot)
 		await _walk(hideout)
-		check(hideout.window.visible and hideout.get_node("%WindowTitle").text == spot.info.title, "герой дошёл, открылось окно: " + spot.info.title)
-		hideout.window.hide()
+		var own: Control = hideout._panels.get(spot.id)
+		check(own.visible if own != null else hideout.window.visible and hideout.get_node("%WindowTitle").text == spot.info.title, "герой дошёл, открылось окно: " + spot.info.title)
+		hideout.close_windows()
 
 	await _click(hideout.spots[1].position + Vector2(0, -20))
 	await _walk(hideout)
@@ -507,7 +516,7 @@ func _test_hideout() -> void:
 	GameState.gold = 100
 	Events.state_changed.emit()
 	hideout.open(hideout.spots[1])
-	hideout.get_node("%Shop")._buttons["spin_1"].pressed.emit()
+	hideout.get_node("%Shop")._buttons["spin"].pressed.emit()
 	check(GameState.gold == 20 and "spin_1" in GameState.upgrades, "у Механика куплено улучшение за 80")
 	hideout.window.hide()
 

@@ -27,7 +27,7 @@ func setup(new_unit: Dictionary, arena: Arena, squad: Squad) -> void:
 
 
 func disable(time: float) -> void:
-	disabled = maxf(disabled, time)
+	disabled = maxf(disabled, time * (1 - GameState.bonus("web")))
 
 
 ## Общий залп на «тудун»: удар готов сразу.
@@ -91,6 +91,8 @@ func _hit(enemy: Monster) -> void:
 	var traits: Dictionary = stats.traits
 	var crit: bool = randf() < traits.crit
 	var damage: float = stats.damage * (rules.crit if crit else 1.0) * (1 + _squad.beat + _squad.beat_damage)
+	if enemy.stats.get("boss", false):
+		damage *= 1 + GameState.bonus("boss")
 	var at := enemy.position
 	Fx.hit(_arena, at, unit.substance, 1.4 if crit else 0.8)
 	var coins := int(stats.get("coins_per_kill", 0)) + int(traits.coins)

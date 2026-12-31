@@ -31,7 +31,7 @@ func _ready() -> void:
 	Events.beat_dropped.connect(func(effect: Dictionary) -> void:
 		beat_speed = effect.get("attack_speed", 0.0)
 		beat_damage = effect.get("damage", 0.0))
-	Events.beat_buff_started.connect(func(strength: float, _duration: float) -> void: _set_beat(strength))
+	Events.beat_buff_started.connect(func(strength: float, _duration: float) -> void: _set_beat(strength + GameState.bonus("beat")))
 	Events.beat_buff_ended.connect(_set_beat.bind(0.0))
 
 
@@ -89,6 +89,9 @@ func sell(from: int) -> void:
 
 func _on_unit_rolled(warrior: String, element: String, boost: String) -> void:
 	var unit := Units.create(warrior, element, boost)
+	var lucky := randf() < GameState.bonus("lucky")
+	if lucky:
+		unit.tier = 2
 	var place := _free_place()
 	if place < 0:
 		# Пока крутились барабаны, ячейки заняли: воин сразу продан.
@@ -96,6 +99,8 @@ func _on_unit_rolled(warrior: String, element: String, boost: String) -> void:
 		SquadEffect.popup(arena, arena.to_field(Vector2(Arena.VIEW.x / 2, 440)), "Мест нет, воин продан", Color("f6e6c8"), 20, 2.0)
 		return
 	GameState.places[place] = unit
+	if lucky:
+		SquadEffect.popup(arena, arena.to_field(Vector2(Arena.VIEW.x / 2, 400)), "Меченая лента: сразу тир 2!", Color("ffd76a"), 24, 2.0)
 	_merge_all()
 	_sync()
 	Events.state_changed.emit()

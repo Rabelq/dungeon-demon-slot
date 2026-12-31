@@ -18,6 +18,13 @@ def reset():
     scene = bpy.context.scene
     scene.render.engine = "CYCLES"
     scene.cycles.device = "CPU"
+    if os.environ.get("GPU"):  # Видеокарта NVIDIA, в разы быстрее: GPU=1 python field.py
+        cards = bpy.context.preferences.addons["cycles"].preferences
+        cards.compute_device_type = "OPTIX"
+        cards.refresh_devices()
+        for device in cards.devices:
+            device.use = device.type == "OPTIX"
+        scene.cycles.device = "GPU"
     scene.cycles.use_denoising = True
     scene.cycles.max_bounces = 4
     scene.render.film_transparent = True

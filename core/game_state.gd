@@ -9,6 +9,7 @@ var wave := 1  ## Волна, которая идёт или начнётся с
 var coins := 0  ## Монеты с монстров, на них крутят слот. Только на этой карте.
 var spins_made := 0  ## Сколько раз крутили на этой карте, от этого растёт цена.
 var hero_hp := 0  ## Здоровье главного героя, между волнами не восстанавливается.
+var encore_used := false  ## Барабанщик уже вставал на этой карте.
 var run_gold := 0  ## Золото, заработанное на этой карте.
 var victory := false
 var slot_busy := false  ## Барабаны крутятся или ещё не отдал воина. Меняет только слот.
@@ -58,7 +59,8 @@ func start_run(new_difficulty: int) -> void:
 	run_gold = 0
 	victory = false
 	slot_busy = false
-	hero_hp = int(Data.heroes.main_hero.hp)
+	hero_hp = hero_max()
+	encore_used = false
 	places.clear()
 	for i in pad_count() + int(Data.field.bench):
 		places.append({})
@@ -80,6 +82,10 @@ func start_wave() -> void:
 	phase = Phase.BATTLE
 	Events.wave_started.emit(wave)
 	Events.state_changed.emit()
+
+
+func hero_max() -> int:
+	return int(Data.heroes.main_hero.hp + bonus("hp"))
 
 
 ## Сколько мест на поле. В places они идут первыми, за ними ячейки.
@@ -128,28 +134,46 @@ func add_gold(amount: int) -> void:
 	Events.state_changed.emit()
 
 
-func upgrade_price() -> int:
-	var price: Dictionary = Data.slot.upgrade_price
-	return roundi(price.first * pow(price.growth, upgrades.size()))
+## Сколько уровней улучшения куплено.
+func upgrade_level(group: String) -> int:
+	return Data.upgrades.filter(func(upgrade: Dictionary) -> bool: return upgrade.group == group and upgrade.id in upgrades).size()
 
 
-func buy_upgrade(id: String) -> bool:
-	var price := upgrade_price()
-	if id in upgrades or gold < price:
+## Следующий уровень или пусто, если куплено всё.
+func next_upgrade(group: String) -> Dictionary:
+	for upgrade in Data.upgrades:
+		if upgrade.group == group and upgrade.id not in upgrades:
+			return upgrade
+	return {}
+
+
+## Самая низкая цена среди того, что ещё можно купить. 0, если куплено всё.
+func cheapest_upgrade() -> int:
+	var prices := []
+	for group: Dictionary in Data.slot.upgrades:
+		if not next_upgrade(group.id).is_empty():
+			prices.append(next_upgrade(group.id).price)
+	return 0 if prices.is_empty() else prices.min()
+
+
+## Купить следующий уровень улучшения.
+func buy_upgrade(group: String) -> bool:
+	var upgrade := next_upgrade(group)
+	if upgrade.is_empty() or gold < upgrade.price:
 		return false
-	gold -= price
-	upgrades.append(id)
+	gold -= upgrade.price
+	upgrades.append(upgrade.id)
 	Events.state_changed.emit()
 	return true
 
 
 func owned_upgrades(type: String) -> Array:
-	return Data.slot.upgrades.filter(
+	return Data.upgrades.filter(
 		func(upgrade: Dictionary) -> bool: return upgrade.type == type and upgrade.id in upgrades
 	)
 
 
-## Сумма купленных надбавок одного вида: "clean" или "coins".
+## Сумма купленных надбавок одного вида: type из slot.json.
 func bonus(type: String) -> float:
 	return owned_upgrades(type).reduce(func(sum: float, upgrade: Dictionary) -> float: return sum + upgrade.value, 0.0)
 
@@ -164,7 +188,10 @@ func _on_enemy_died(_enemy_id: String, new_gold: int, new_coins: int) -> void:
 func _on_enemy_leaked(_enemy_id: String, bite: int) -> void:
 	if phase != Phase.BATTLE:
 		return
-	hero_hp = maxi(hero_hp - bite, 0)
+	hero_hp = maxi(hero_hp - maxi(roundi(bite * (1 - bonus("armor"))), 1), 0)
+	if hero_hp == 0 and not encore_used and bonus("encore") > 0:
+		encore_used = true
+		hero_hp = ceili(hero_max() * bonus("encore"))
 	Events.state_changed.emit()
 	if hero_hp == 0:
 		_finish(false)
@@ -178,7 +205,8 @@ func _on_wave_cleared(cleared: int) -> void:
 		return
 	phase = Phase.PREP
 	wave += 1
-	coins += int(Data.slot.wave_coins)
+	coins += int(Data.slot.wave_coins + bonus("tips"))
+	hero_hp = mini(hero_hp + int(bonus("heal")), hero_max())
 	Events.wave_ended.emit(cleared)
 	Events.state_changed.emit()
 

@@ -6,12 +6,23 @@ static var _boxes := {}
 
 ## kind: cell, hot, sell, bar.
 static func box(canvas: CanvasItem, kind: String, rect: Rect2) -> void:
+	canvas.draw_style_box(_kind(kind), rect)
+
+
+## Та же рамка для панелей, с отступами до содержимого.
+static func style(kind: String, margin: float) -> LacquerBox:
+	var made: LacquerBox = _kind(kind).duplicate()
+	made.set_content_margin_all(margin)
+	return made
+
+
+static func _kind(kind: String) -> LacquerBox:
 	if _boxes.is_empty():
 		_boxes.cell = _make("1c0c18", "3a1628", "a87a3a", 9, 2.5, 0.05)
 		_boxes.hot = _make("5a3a18", "7a4a1c", "ffe08a", 9, 3, 0.16)
 		_boxes.sell = _make("4a3a10", "241a08", "d8a040", 9, 2.5, 0.1)
 		_boxes.bar = _make("0e060c", "1c0c18", "c89040", 6, 2, 0)
-	canvas.draw_style_box(_boxes[kind], rect)
+	return _boxes[kind]
 
 
 static func _make(top: String, bottom: String, metal: String, radius: float, rim: float, gloss: float) -> LacquerBox:

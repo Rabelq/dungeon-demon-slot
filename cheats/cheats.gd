@@ -118,7 +118,7 @@ func _add_upgrades() -> void:
 func _set_upgrades(owned: bool) -> void:
 	GameState.upgrades.clear()
 	if owned:
-		for upgrade: Dictionary in Data.slot.upgrades:
+		for upgrade: Dictionary in Data.upgrades:
 			GameState.upgrades.append(upgrade.id)
 	Events.state_changed.emit()
 

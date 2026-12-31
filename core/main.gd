@@ -58,7 +58,7 @@ func _show_result(victory: bool) -> void:
 	%ResultTitle.text = "Победа!" if victory else "Главный герой пал"
 	var passed := GameState.wave if victory else GameState.wave - 1
 	%ResultText.text = "Пройдено волн: %d из %d\nЗолота за карту: %d" % [passed, GameState.last_wave(), GameState.run_gold]
-	if GameState.upgrades.size() < Data.slot.upgrades.size():
-		var missing := GameState.upgrade_price() - GameState.gold
-		%ResultText.text += "\n\nХватает на улучшение у Механика!" if missing <= 0 else "\n\nДо улучшения у Механика: %d" % missing
+	if GameState.cheapest_upgrade() > 0:
+		var missing := GameState.cheapest_upgrade() - GameState.gold
+		%ResultText.text += "\n\nХватает на улучшение в хайдауте!" if missing <= 0 else "\n\nДо улучшения в хайдауте: %d" % missing
 	result_screen.show()

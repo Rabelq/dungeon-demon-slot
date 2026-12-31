@@ -11,7 +11,11 @@ const FX: Texture2D = preload("res://art/fx.webp")
 const COIN: Texture2D = preload("res://art/coin.webp")
 const SHOTS: Texture2D = preload("res://art/shots.webp")
 
+const UPGRADES: Texture2D = preload("res://art/upgrades.webp")
+
 const ICON_ORDER: Array[String] = ["fire", "water", "air", "earth", "lightning", "poison", "ice", "dark"]
+const UPGRADE_ORDER: Array[String] = ["spin", "clean", "hold", "lucky", "coins", "tips", "gold", "pawn", "damage", "speed",
+	"range", "crit", "boss", "web", "hp", "heal", "beat", "bass", "armor", "encore"]
 enum Dot { GLOW, FLAME, SMOKE, STAR, SHARD, BUBBLE, ROCK, SWIRL }
 
 const TILT := 0.848  ## Косинус наклона камеры: насколько рост виден на картинке.
@@ -71,6 +75,12 @@ static func hero(canvas: CanvasItem, feet: Vector2, unit: float, left: float, ri
 static func icon(canvas: CanvasItem, id: String, at: Vector2, r: float, light := Color.WHITE) -> void:
 	var i := ICON_ORDER.find(id)
 	canvas.draw_texture_rect_region(ICONS, Rect2(at - Vector2.ONE * r, Vector2.ONE * r * 2), Rect2(i % 4 * 192, i / 4 * 192, 192, 192), light)
+
+
+## Знак улучшения из магазина.
+static func upgrade(canvas: CanvasItem, id: String, at: Vector2, r: float, light := Color.WHITE) -> void:
+	var i := UPGRADE_ORDER.find(id)
+	canvas.draw_texture_rect_region(UPGRADES, Rect2(at - Vector2.ONE * r, Vector2.ONE * r * 2), Rect2(i % 5 * 160, i / 5 * 160, 160, 160), light)
 
 
 ## 0 пустое место, 1..4 подставка по тиру. r: радиус круга.

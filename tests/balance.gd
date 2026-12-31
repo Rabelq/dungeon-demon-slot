@@ -4,6 +4,7 @@ extends Node
 ## career=1: бот копит золото и после каждой карты покупает улучшения, первая победа кончает прогон.
 ## Подменить числа: hp (здоровье всех), growth (рост за волну), boss (здоровье босса), coins (монеты с врагов).
 
+## bought=N: первые N уровней, bought=-1 все сразу.
 var _args := { "runs": 10, "difficulty": 0, "seed": 1, "bought": 0, "career": 0, "hold": 0 }
 
 
@@ -17,8 +18,8 @@ func _ready() -> void:
 	Data.enemies.croupier.hp *= _args.get("boss", 1.0)
 	Data.waves.growth_per_wave.hp = _args.get("growth", Data.waves.growth_per_wave.hp)
 	seed(int(_args.seed))
-	for i in int(_args.bought):
-		GameState.upgrades.append(Data.slot.upgrades[i].id)
+	for i in (Data.upgrades.size() if _args.bought < 0 else int(_args.bought)):
+		GameState.upgrades.append(Data.upgrades[i].id)
 	var main: Node = load("res://core/main.tscn").instantiate()
 	add_child(main)
 	main.hide()  # Без рисования прогон быстрее.
@@ -39,7 +40,7 @@ func _ready() -> void:
 		var end := "победа" if GameState.victory else "волна %d" % GameState.wave
 		if _args.career:
 			for upgrade: Dictionary in Data.slot.upgrades:
-				GameState.buy_upgrade(upgrade.id)
+				GameState.buy_upgrade(upgrade.id)  # По уровню каждого за проход, пока хватает золота.
 		print("ИТОГ карта %d: %s, золота %d, здоровье по волнам %s, круток %d, улучшений %d" % [run + 1, end, GameState.run_gold, hp, GameState.spins_made, GameState.upgrades.size()])
 		if _args.career and GameState.victory:
 			break

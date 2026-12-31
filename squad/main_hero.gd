@@ -33,7 +33,7 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
-	var share: float = GameState.hero_hp / Data.heroes.main_hero.hp
+	var share: float = GameState.hero_hp / float(GameState.hero_max())
 	Look.bar(self, BAR, share, Color("e8434d").lerp(Color("52c45e"), share))
 	draw_string_outline(ThemeDB.fallback_font, BAR.position + Vector2(0, 18), str(GameState.hero_hp), HORIZONTAL_ALIGNMENT_CENTER, BAR.size.x, 20, 6, Color("160b12"))
 	draw_string(ThemeDB.fallback_font, BAR.position + Vector2(0, 18), str(GameState.hero_hp), HORIZONTAL_ALIGNMENT_CENTER, BAR.size.x, 20, Color("fff6dd"))

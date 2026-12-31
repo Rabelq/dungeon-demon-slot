@@ -7,6 +7,7 @@ var field: Dictionary  ## Дорожка, места для башен, ячей
 var enemies: Dictionary
 var waves: Dictionary
 var slot: Dictionary
+var upgrades: Array[Dictionary] = []  ## Все уровни улучшений из slot.json подряд: { id, group, level, type, value, price }.
 var hideout: Dictionary
 var atlas: Dictionary
 
@@ -20,9 +21,17 @@ func _ready() -> void:
 	enemies = _load("res://monsters/data/enemies.json")
 	waves = _load("res://monsters/data/waves.json")
 	slot = _load("res://slot/data/slot.json")
+	_add_upgrades()
 	hideout = _load("res://hideout/data/hideout.json")
 	atlas = _load("res://hideout/data/atlas.json")
 	_add_map_levels()
+
+
+## Улучшение из нескольких уровней: первый "coins_1", второй "coins_2". Следующий продаётся после прошлого.
+func _add_upgrades() -> void:
+	for group: Dictionary in slot.upgrades:
+		for i in group.values.size():
+			upgrades.append({ "id": "%s_%d" % [group.id, i + 1], "group": group.id, "level": i + 1, "type": group.type, "value": group.values[i], "price": int(group.prices[i]) })
 
 
 func warrior(id: String) -> Dictionary:

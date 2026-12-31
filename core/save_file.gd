@@ -47,7 +47,10 @@ static func read(path: String) -> void:
 		return
 	GameState.gold = int(saved.get("gold", 0))
 	# Чего в игре больше нет, то пропускаем.
-	GameState.upgrades.assign(_known(saved.get("upgrades", []), Data.slot.upgrades))
+	# До версии 0.10 у улучшений был один уровень: "coins", теперь "coins_1".
+	var bought: Array = saved.get("upgrades", []).map(func(id: Variant) -> String:
+		return "%s_1" % id if Data.slot.upgrades.any(func(group: Dictionary) -> bool: return group.id == id) else str(id))
+	GameState.upgrades.assign(_known(bought, Data.upgrades))
 	GameState.maps_done.assign(_known(saved.get("maps_done", []), Data.atlas.maps))
 	GameState.tar = int(saved.get("tar", 0))
 	GameState.map_mods.clear()

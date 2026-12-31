@@ -2,6 +2,8 @@ class_name Monsters
 extends Node
 ## Выпускает врагов волны на дорожку, считает золото и монеты и сообщает, когда не осталось никого.
 
+const BASS_TIME := 1.0  ## Секунд держится замедление от «Адского баса».
+
 @export var arena: Arena
 
 var _queue: Array[Dictionary] = []  ## Кто ещё выйдет: { id, at }. at в секундах от начала волны.
@@ -20,9 +22,10 @@ func _ready() -> void:
 	Events.wave_started.connect(_on_wave_started)
 	Events.run_started.connect(_clear)
 	Events.beat_dropped.connect(func(effect: Dictionary) -> void:
-		if effect.get("enemy_slow", 0.0) > 0:
+		var slows := [[effect.get("enemy_slow", 0.0), effect.get("enemy_slow_time", 0.0)], [GameState.bonus("bass"), BASS_TIME]]
+		for slow: Array in slows.filter(func(pair: Array) -> bool: return pair[0] > 0):
 			for enemy: Monster in get_tree().get_nodes_in_group("enemies"):
-				enemy.beat_slow(effect.enemy_slow, effect.get("enemy_slow_time", 0.0)))
+				enemy.beat_slow(slow[0], slow[1]))
 	Events.hideout_entered.connect(_clear)
 	Events.run_ended.connect(func(_victory: bool) -> void: _queue.clear())
 
@@ -80,7 +83,7 @@ func _on_enemy_died(enemy: Monster) -> void:
 	_alive -= 1
 	_fallen_hp += enemy.max_hp
 	# Золото волны делится по здоровью врагов. Если никто не прошёл, сумма ровно по таблице.
-	var total := roundi(Data.waves.waves[GameState.wave - 1].gold * Data.waves.difficulties[GameState.difficulty].gold)
+	var total := roundi(Data.waves.waves[GameState.wave - 1].gold * Data.waves.difficulties[GameState.difficulty].gold * (1 + GameState.bonus("gold")))
 	var earned := mini(floori(total * _fallen_hp / _wave_hp + 0.001), total)
 	var gold := earned - _paid
 	_paid = earned

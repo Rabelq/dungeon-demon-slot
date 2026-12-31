@@ -1,9 +1,10 @@
 """Мелочи: знаки стихий, места для башен, подставки по тирам, корпус автомата, монета, снаряды.
 
-Запуск: python ui.py [icons] [pads] [slot] [coin] [shots]
+Запуск: python ui.py [icons] [pads] [slot] [coin] [shots] [upgrades]
 """
 import os
 import sys
+import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -13,7 +14,7 @@ from sprites import outline
 from warriors import bone, gold, ink, leather, spade, steel, card
 
 ART = os.path.abspath(HERE + "/../../art")
-TEMP = "/tmp/art/ui.png"
+TEMP = os.path.join(tempfile.gettempdir(), "art", "ui.png")
 
 
 def snap(samples=48):
@@ -221,6 +222,193 @@ def shots():
     save(sheet, "shots")
 
 
-os.makedirs("/tmp/art", exist_ok=True)
+def seven(at, size, m):
+    plate([(-0.5, 0.7), (0.55, 0.7), (0.55, 0.42), (0.02, -0.75), (-0.36, -0.75), (0.14, 0.36), (-0.5, 0.36)], 0.03, m, at, size=size, bevel=0.03)
+
+
+def coin_at(x, z, r=0.26, y=-0.2, turn=0):
+    lathe([(0.01, -0.04), (r * 0.8, -0.04), (r * 0.84, -0.07), (r, -0.07), (r, 0.07), (r * 0.84, 0.07), (r * 0.8, 0.04), (0.01, 0.04)], gold(), at=(x, y, z), turn=(90, 0, turn), sides=32)
+    spade(r * 0.6, mat("a8681a", 0.35, 0.5), (x, y - 0.06, z + r * 0.06), depth=0.02)
+
+
+def ring(at, r, thick, m, turn=(90, 0, 0)):
+    lathe([(r - thick, -thick), (r + thick, -thick), (r + thick, thick), (r - thick, thick)], m, at=at, turn=turn, sides=40)
+
+
+def arrow(at, turn, m, size=1.0):
+    plate([(-0.12, -0.5), (0.12, -0.5), (0.12, 0.1), (0.32, 0.1), (0, 0.55), (-0.32, 0.1), (-0.12, 0.1)], 0.03, m, at, (0, turn, 0), size, 0.03)
+
+
+def gem(color, cut):
+    """Камень Ювелира. cut: сколько граней."""
+    m = mat(color, 0.06, vary=0.2, glow=0.5)
+    lathe([(0.62, 0.0), (0.5, 0.2), (0.3, 0.3), (0.01, 0.3)], m, at=(0, -0.1, 0), turn=(90, 180 / cut, 0), sides=cut).modifiers.clear()
+    lathe([(0.62, -0.04), (0.68, 0.0), (0.68, 0.06), (0.6, 0.08)], gold(), at=(0, -0.08, 0), turn=(90, 180 / cut, 0), sides=cut)
+
+
+def u_spin():
+    pts = [(math.cos(math.radians(a)) * 0.52, -0.16, math.sin(math.radians(a)) * 0.52) for a in range(60, 331, 27)]
+    tube(pts, 0.1, gold())
+    plate([(-0.26, 0), (0.26, 0), (0, 0.36)], 0.04, gold(), (0.47, -0.16, -0.22), (0, 25, 0), bevel=0.03)
+    seven((0, -0.2, 0.0), 0.42, mat("ff3040", 0.3, glow=0.8))
+
+
+def u_clean():
+    glass = mat("9fe8ff", 0.05, vary=0.1, glow=0.25)
+    lathe([(0.5, -0.55), (0.52, -0.45), (0.16, 0.18), (0.16, 0.6), (0.22, 0.64)], glass, at=(0, -0.1, 0.0), size=(1, 0.5, 1))
+    lathe([(0.51, -0.5), (0.53, -0.44), (0.34, -0.1)], mat("5aff8a", 0.2, glow=0.9), at=(0, -0.18, 0), size=(0.95, 0.5, 1))
+    for x, z, r in ((-0.14, -0.3, 0.07), (0.12, -0.2, 0.05), (0.05, 0.3, 0.05)):
+        ball((x, -0.42, z), r, mat("f0fff4", 0.2, glow=1.2))
+
+
+def u_hold():
+    m = mat("6ac8ff", 0.25, 0.3, glow=0.3)
+    box((0, -0.16, -0.2), (0.45, 0.16, 0.36), m, bevel=0.08)
+    tube([(-0.28, -0.16, 0.1), (-0.28, -0.16, 0.5), (0, -0.16, 0.72), (0.28, -0.16, 0.5), (0.28, -0.16, 0.1)], 0.09, steel())
+    ball((0, -0.34, -0.12), (0.1, 0.06, 0.1), ink())
+    box((0, -0.34, -0.3), (0.04, 0.05, 0.13), ink())
+
+
+def u_lucky():
+    plate([(-0.42, -0.6), (0.42, -0.6), (0.42, 0.6), (-0.42, 0.6)], 0.03, mat("fff3dc", 0.4), (0, -0.12, 0), (0, -10, 0), bevel=0.05)
+    star = [(math.cos(math.pi / 2 + k * math.pi / 5) * (0.36 if k % 2 == 0 else 0.16), math.sin(math.pi / 2 + k * math.pi / 5) * (0.36 if k % 2 == 0 else 0.16)) for k in range(10)]
+    plate(star, 0.04, mat("ffc23a", 0.25, 0.4, glow=0.6), (0, -0.24, 0.02), (0, -10, 0), bevel=0.03)
+
+
+def u_coins():
+    coin_at(-0.3, -0.25, 0.32); coin_at(0.32, -0.3, 0.32, -0.26); coin_at(0.02, 0.26, 0.34, -0.3)
+
+
+def u_tips():
+    lathe([(0.34, -0.6), (0.44, -0.5), (0.44, 0.05), (0.38, 0.12)], mat("bfe8ff", 0.08, vary=0.1, glow=0.2), at=(0, -0.15, 0), size=(1, 0.6, 1))
+    for x, z in ((-0.14, -0.4), (0.16, -0.36), (0.0, -0.16)):
+        coin_at(x, z, 0.17, -0.4)
+    coin_at(0.02, 0.46, 0.25, -0.2, 25)
+
+
+def u_gold():
+    for x, z in ((-0.32, -0.36), (0.32, -0.36), (0, 0.02)):
+        o = plate([(-0.34, -0.17), (0.34, -0.17), (0.25, 0.17), (-0.25, 0.17)], 0.12, mat("ffc23a", 0.2, 0.7, vary=0.08, glow=0.12), (x, -0.16, z), bevel=0.03)
+    arrow((0.0, -0.2, 0.52), 0, mat("7aff6a", 0.3, glow=0.8), 0.5)
+
+
+def u_pawn():
+    tube([(-0.5, -0.14, 0.34), (0, -0.14, 0.6), (0.5, -0.14, 0.34)], 0.05, gold())
+    for x, z in ((-0.42, 0.08), (0.42, 0.08), (0, -0.28)):
+        cone((x, -0.14, z), (x * 0.95, -0.14, z + 0.5 if x == 0 else z + 0.32), 0.025, 0.025, gold())
+        ball((x, -0.18, z - 0.04), 0.25, mat("ffc23a", 0.15, 0.6, vary=0.06, glow=0.1))
+
+
+def u_damage():
+    gem("e01830", 6)
+    for s in (-1, 1):
+        plate([(-0.05, -0.8), (0.05, -0.8), (0.07, 0.6), (0, 0.82), (-0.07, 0.6)], 0.02, steel(), (0, -0.46, 0), (0, s * 45, 0), 0.95, 0.02)
+
+
+def u_speed():
+    gem("ff9a1e", 5)
+    for k in range(3):
+        plate([(-0.12, -0.2), (0.0, -0.2), (0.2, 0), (0.0, 0.2), (-0.12, 0.2), (0.06, 0)], 0.02, mat("fff6d0", 0.3, glow=1.2), (-0.25 + k * 0.25, -0.5, 0), size=1.1, bevel=0.015)
+
+
+def u_range():
+    gem("ffe04a", 4)
+    ring((0, -0.5, 0), 0.26, 0.035, mat("2a1020", 0.3))
+    for a in range(4):
+        b = a * math.pi / 2
+        cone((math.cos(b) * 0.16, -0.5, math.sin(b) * 0.16), (math.cos(b) * 0.42, -0.5, math.sin(b) * 0.42), 0.03, 0.03, mat("2a1020", 0.3), 8)
+
+
+def u_crit():
+    gem("a00a2a", 8)
+    burst = [(math.cos(k * math.pi / 8) * (0.5 if k % 2 == 0 else 0.2), math.sin(k * math.pi / 8) * (0.5 if k % 2 == 0 else 0.2)) for k in range(16)]
+    plate(burst, 0.02, mat("ffe88a", 0.3, glow=1.4), (0, -0.48, 0), bevel=0.01)
+
+
+def u_boss():
+    gem("2a2240", 6)
+    head = [ball((0, -0.44, 0.06), (0.27, 0.12, 0.24)), ball((0, -0.46, -0.16), (0.16, 0.1, 0.13))]
+    melt(head, bone(), 0.025, 3)
+    for s in (-1, 1):
+        ball((s * 0.11, -0.56, 0.04), (0.075, 0.05, 0.07), mat("ff3020", 0.4, glow=3))
+        tube([(s * 0.2, -0.44, 0.2), (s * 0.42, -0.44, 0.28), (s * 0.44, -0.44, 0.54)], [0.075, 0.06, 0.01], bone())
+
+
+def u_web():
+    gem("3a3448", 8)
+    silk = mat("f4eeff", 0.4, glow=0.9)
+    for k in range(6):
+        a = math.tau * k / 6
+        cone((0, -0.46, 0), (math.cos(a) * 0.56, -0.42, math.sin(a) * 0.56), 0.02, 0.015, silk, 6)
+        b = a + math.tau / 6
+        for r in (0.24, 0.44):
+            cone((math.cos(a) * r, -0.46, math.sin(a) * r), (math.cos(b) * r, -0.46, math.sin(b) * r), 0.018, 0.018, silk, 6)
+
+
+def u_hp():
+    pts = [(0.72 * math.sin(a) ** 3, 0.6 * math.cos(a) - 0.23 * math.cos(2 * a) - 0.09 * math.cos(3 * a) - 0.045 * math.cos(4 * a)) for a in (math.tau * i / 40 for i in range(40))]
+    plate(pts, 0.14, mat("ff2a44", 0.15, glow=0.4), (0, -0.14, 0.03), size=0.92, bevel=0.03)
+    ball((-0.32, -0.34, 0.26), (0.13, 0.04, 0.08), mat("ffd8d8", 0.2, glow=1), (0, -30, 0))
+
+
+def u_heal():
+    lathe([(0.3, -0.6), (0.36, -0.5), (0.36, 0.1), (0.14, 0.34), (0.14, 0.52)], mat("e02848", 0.08, vary=0.1, glow=0.45), at=(0, -0.14, 0))
+    lathe([(0.16, 0.5), (0.18, 0.54), (0.18, 0.7), (0.15, 0.74)], leather(), at=(0, -0.14, 0))
+    for size in ((0.2, 0.05, 0.065), (0.065, 0.05, 0.2)):
+        box((0, -0.5, -0.2), size, mat("fff6ec", 0.4, glow=0.6), bevel=0.02)
+
+
+def u_beat():
+    for s in (-1, 1):
+        cone((s * 0.5, -0.2 - s * 0.05, -0.6), (-s * 0.36, -0.2 - s * 0.05, 0.38), 0.06, 0.075, mat("e8b06a", 0.5))
+        ball((-s * 0.42, -0.2 - s * 0.05, 0.46), 0.17, mat("ffb04a", 0.4, glow=1.6))
+
+
+def u_bass():
+    box((0, -0.05, 0), (0.5, 0.14, 0.62), mat("2a1828", 0.4), bevel=0.06)
+    for z, r in ((-0.18, 0.34), (0.38, 0.14)):
+        ring((0, -0.2, z), r, 0.04, gold())
+        ball((0, -0.18, z), (r * 0.9, 0.05, r * 0.9), mat("5a4a5e", 0.5))
+        ball((0, -0.24, z), (r * 0.4, 0.07, r * 0.4), mat("b45aff", 0.3, glow=1.4))
+
+
+def u_armor():
+    out = [(-0.5, 0.52), (0, 0.66), (0.5, 0.52), (0.52, 0.0), (0.32, -0.42), (0, -0.7), (-0.32, -0.42), (-0.52, 0.0)]
+    plate(out, 0.05, steel(), (0, -0.1, 0.03), bevel=0.05)
+    plate(out, 0.04, mat("3a5a9a", 0.3, vary=0.15), (0, -0.2, 0.03), size=0.78, bevel=0.03)
+    spade(0.42, gold(), (0, -0.3, 0.06), depth=0.02)
+
+
+def u_encore():
+    for s in (-1, 1):
+        for k in range(4):
+            a = math.radians(-20 + k * 24)
+            tip = Vector((s * (0.3 + math.cos(a) * 0.5), -0.12, math.sin(a) * 0.5 - 0.1))
+            tube([(s * 0.08, -0.14, -0.2), (s * 0.4, -0.16, tip.z * 0.6), tip], [0.08, 0.1, 0.01], mat("ffd070", 0.3, glow=0.7))
+    melt([ball((0, -0.26, 0.06), (0.3, 0.2, 0.28)), ball((0, -0.28, -0.2), (0.18, 0.15, 0.14))], bone(), 0.025, 3)
+    for s in (-1, 1):
+        ball((s * 0.12, -0.46, 0.04), (0.08, 0.05, 0.08), mat("ff5a20", 0.4, glow=4))
+    lathe([(0.24, 0), (0.27, 0.02), (0.27, 0.1), (0.23, 0.12)], gold(), at=(0, -0.24, 0.3))
+    for k in (-1, 0, 1):
+        cone((k * 0.2, -0.4, 0.4), (k * 0.24, -0.4, 0.64), 0.06, 0.005, gold(), 8)
+
+
+UPGRADES = [("5a1428", ("spin", "clean", "hold", "lucky", "coins", "tips", "gold", "pawn")), ("14404a", ("damage", "speed", "range", "crit", "boss", "web")), ("3a1c5a", ("hp", "heal", "beat", "bass", "armor", "encore"))]
+
+
+def upgrades():
+    """Знаки улучшений, порядок как в Art.UPGRADE_ORDER. Цвет поля говорит, чей товар."""
+    sheet = Image.new("RGBA", (160 * 5, 160 * 4))
+    todo = [(name, color) for color, names in UPGRADES for name in names]
+    for i, (name, color) in enumerate(todo):
+        reset(); studio()
+        lamp((-1, -3, 1.5), 60, "ffffff", 0.6)
+        camera((0, 0, 0), 2.2, 0, 160)
+        medal(color, 48)
+        globals()["u_" + name]()
+        sheet.paste(outline(snap(), 2), (i % 5 * 160, i // 5 * 160))
+    save(sheet, "upgrades")
+
+
 for name in sys.argv[1:] or ["icons", "pads", "slot", "coin", "shots"]:
     globals()[name]()

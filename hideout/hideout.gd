@@ -62,8 +62,10 @@ func open(spot: HideoutSpot) -> void:
 		return
 	%WindowTitle.text = spot.info.title
 	%WindowLine.text = spot.info.line
-	%WindowGold.visible = spot.id == "mechanic"
-	%Shop.visible = spot.id == "mechanic"
+	%WindowGold.visible = spot.info.has("shop")
+	%Shop.visible = spot.info.has("shop")
+	if %Shop.visible:
+		%Shop.open(spot.info.shop)
 	%Soon.visible = spot.info.has("soon")
 	%Soon.text = spot.info.get("soon", "")
 	window.show()

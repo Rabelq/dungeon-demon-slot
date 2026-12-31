@@ -9,12 +9,26 @@
     "speed": 24, "stops": [0.45, 0.75, 1.05], "suspense": 0.8, "suspense_share": 0.3, "fake_suspense": 0.2,
     "bounce": 0.16, "bounce_time": 0.35
   },
-  "upgrade_price": { "first": 80, "growth": 1.15 },
   "upgrades": [
-    { "id": "spin_1", "name": "Лишняя крутка", "about": "Монет на одну крутку больше на старте", "type": "spins", "value": 1 },
-    { "id": "spin_2", "name": "Ещё одна крутка", "about": "Монет ещё на одну крутку больше на старте", "type": "spins", "value": 1 },
-    { "id": "clean", "name": "Чистые колбы", "about": "Слабые вещества выпадают вдвое реже", "type": "clean", "value": 0.5 },
-    { "id": "hold", "name": "Смазанный тормоз", "about": "Крутка с закреплённым барабаном дешевле", "type": "hold", "value": 1.3 },
-    { "id": "coins", "name": "Дырявые карманы", "about": "С монстров падает на 15% больше монет", "type": "coins", "value": 0.15 }
+    {"id": "spin", "shop": "machine", "name": "Лишняя крутка", "about": "Монет на старте хватает ещё на одну крутку", "type": "spins", "values": [1, 1, 1, 1], "prices": [80, 110, 160, 230]},
+    {"id": "clean", "shop": "machine", "name": "Чистые колбы", "about": "Слабые вещества перекручиваются с шансом", "type": "clean", "values": [0.5, 0.25], "prices": [90, 170]},
+    {"id": "hold", "shop": "machine", "name": "Смазанный тормоз", "about": "Закреплённый барабан: цена крутки", "type": "hold", "values": [1.3, 1.1], "prices": [90, 170]},
+    {"id": "lucky", "shop": "machine", "name": "Меченая лента", "about": "Шанс, что выпадет воин сразу тира 2", "type": "lucky", "values": [0.04, 0.04, 0.04], "prices": [120, 190, 300]},
+    {"id": "coins", "shop": "machine", "name": "Дырявые карманы", "about": "Больше монет с монстров", "type": "coins", "values": [0.15, 0.1, 0.1], "prices": [100, 160, 250]},
+    {"id": "tips", "shop": "machine", "name": "Чаевые", "about": "Монеты после каждой волны", "type": "tips", "values": [3, 3, 3], "prices": [90, 150, 230]},
+    {"id": "gold", "shop": "machine", "name": "Двойная бухгалтерия", "about": "Больше золота за карту", "type": "gold", "values": [0.1, 0.1, 0.1], "prices": [120, 200, 320]},
+    {"id": "pawn", "shop": "machine", "name": "Свой ломбард", "about": "Воины продаются дороже", "type": "pawn", "values": [0.2, 0.2], "prices": [70, 130]},
+    {"id": "damage", "shop": "squad", "name": "Заточенные рубины", "about": "Урон всех башен", "type": "damage", "values": [0.06, 0.06, 0.06, 0.06], "prices": [100, 160, 250, 380]},
+    {"id": "speed", "shop": "squad", "name": "Лёгкий янтарь", "about": "Скорость атаки всех башен", "type": "speed", "values": [0.05, 0.05, 0.05], "prices": [110, 180, 280]},
+    {"id": "range", "shop": "squad", "name": "Зоркий топаз", "about": "Дальность всех башен", "type": "range", "values": [0.05, 0.05], "prices": [110, 190]},
+    {"id": "crit", "shop": "squad", "name": "Кровавый гранат", "about": "Шанс критического удара", "type": "crit", "values": [0.04, 0.04, 0.04], "prices": [100, 160, 250]},
+    {"id": "boss", "shop": "squad", "name": "Чёрный алмаз", "about": "Урон по боссам", "type": "boss", "values": [0.12, 0.12], "prices": [130, 220]},
+    {"id": "web", "shop": "squad", "name": "Оберег из оникса", "about": "Паутина и ставки держат башни меньше", "type": "web", "values": [0.25, 0.25], "prices": [90, 160]},
+    {"id": "hp", "shop": "drummer", "name": "Толстая шкура", "about": "Здоровье барабанщика", "type": "hp", "values": [20, 20, 20, 20], "prices": [80, 120, 180, 270]},
+    {"id": "heal", "shop": "drummer", "name": "Фляга за сценой", "about": "Здоровье после каждой волны", "type": "heal", "values": [4, 4, 4], "prices": [90, 150, 230]},
+    {"id": "beat", "shop": "drummer", "name": "Тяжёлые палочки", "about": "Баф башен на «тудун»", "type": "beat", "values": [0.08, 0.08, 0.08], "prices": [110, 180, 280]},
+    {"id": "bass", "shop": "drummer", "name": "Адский бас", "about": "«Тудун» замедляет всех врагов на секунду", "type": "bass", "values": [0.12, 0.12, 0.12], "prices": [100, 160, 250]},
+    {"id": "armor", "shop": "drummer", "name": "Стальной обод", "about": "Дошедшие враги бьют слабее", "type": "armor", "values": [0.08, 0.08], "prices": [100, 170]},
+    {"id": "encore", "shop": "drummer", "name": "Выход на бис", "about": "Раз за карту встаёт с третью здоровья", "type": "encore", "values": [0.34], "prices": [400]}
   ]
 }
