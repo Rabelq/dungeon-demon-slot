@@ -3,9 +3,7 @@
   "interact_distance": 60,
   "portal_enter_distance": 26,
   "floor": { "from": [70, 200], "to": [1210, 664] },
-  "decor_obstacles": [
-    { "at": [1040, 560], "size": [112, 62] }
-  ],
+  "decor_obstacles": [],
   "spots": {
     "device": {
       "title": "Мап-девайс", "action": "открыть атлас",
@@ -13,20 +11,44 @@
     },
     "mechanic": {
       "title": "Механик", "action": "улучшить автомат", "line": "Принёс золото? Подкручу автомат так, что казино заплачет.",
-      "at": [250, 320], "approach": [0, 100], "obstacle": [124, 46],
+      "at": [180, 318], "approach": [0, 92], "obstacle": [124, 46],
       "shape": "square", "color": "#d98a4f"
     },
     "jeweler": {
       "title": "Ювелир", "action": "посмотреть вещи", "line": "Камни любят тех, кто сам выходит к столу.",
-      "at": [1030, 320], "approach": [0, 100], "obstacle": [124, 46],
+      "at": [410, 292], "approach": [0, 92], "obstacle": [124, 46],
       "shape": "diamond", "color": "#4fc4b8",
       "soon": "Здесь за самоцветы будут прокачиваться вещи главного героя.\n\nСамоцветов и вещей в игре пока нет."
     },
     "collector": {
       "title": "Коллекционер", "action": "посмотреть сундуки", "line": "За орбу открою сундук. Что внутри, не знаю даже я.",
-      "at": [250, 560], "approach": [0, 100], "obstacle": [124, 46],
+      "at": [870, 292], "approach": [0, 92], "obstacle": [124, 46],
       "shape": "hexagon", "color": "#a56be0",
       "soon": "Здесь за орбы будут продаваться сундуки со скинами.\n\nОрб и скинов в игре пока нет."
+    },
+    "wardrobe": {
+      "title": "Гардеробщица", "action": "одеть барабанщика", "line": "Встань ровно. Посмотрим, что на тебе усидит.",
+      "at": [1100, 318], "approach": [0, 92], "obstacle": [112, 46],
+      "shape": "diamond", "color": "#e07ab0", "window": "res://items/wardrobe_window.tscn",
+      "soon": "Здесь барабанщик будет надевать вещи."
+    },
+    "crafter": {
+      "title": "Кузнец", "action": "крафтить вещи", "line": "Клади на наковальню. Не получится, так сгорит красиво.",
+      "at": [190, 548], "approach": [0, 92], "obstacle": [112, 46],
+      "shape": "square", "color": "#e8603a", "window": "res://crafting/crafter_window.tscn",
+      "soon": "Здесь вещи будут объединяться и перезачаровываться."
+    },
+    "recipes": {
+      "title": "Хранитель рецептов", "action": "открыть книгу рецептов", "line": "Каждая страница кому-то стоила пальцев.",
+      "at": [1090, 548], "approach": [0, 92], "obstacle": [112, 46],
+      "shape": "hexagon", "color": "#8f7ae8", "window": "res://crafting/recipes_window.tscn",
+      "soon": "Здесь будут изученные и ещё не открытые рецепты."
+    },
+    "stash": {
+      "title": "Стеш", "action": "открыть стеш", "line": "Всё, что не унёс в карманах.",
+      "at": [408, 574], "approach": [0, 74], "obstacle": [74, 34],
+      "shape": "square", "color": "#c98a3a", "window": "res://items/stash_window.tscn",
+      "soon": "Здесь будут храниться вещи."
     }
   },
   "portal": { "title": "Портал", "action": "войти", "at": [640, 306], "approach": [0, 0] }
