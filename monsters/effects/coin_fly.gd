@@ -34,7 +34,4 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
-	var turn := absf(cos(_passed * 14)) * 0.7 + 0.3
-	draw_set_transform(Vector2.ZERO, 0, Vector2(turn, 1))
-	draw_circle(Vector2.ZERO, 7, Color("8a5a14"))
-	draw_circle(Vector2.ZERO, 5.5, Color("ffd15c"))
+	Art.coin(self, Vector2.ZERO, 11, _passed * 16)

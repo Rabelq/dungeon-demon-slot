@@ -8,16 +8,9 @@ const CREAM := Color("f6e6c8")
 
 static func draw(canvas: CanvasItem, symbol: String, center: Vector2, radius: float) -> void:
 	if Data.heroes.warriors.has(symbol):
-		WarriorArt.draw_warrior(canvas, symbol, Color("b9a3b5"), center + Vector2(0, radius * 0.25), radius)
-	elif symbol.begins_with("+"):
-		WarriorArt.draw_element(canvas, symbol.trim_prefix("+"), center, radius * 0.85)
-		canvas.draw_arc(center, radius * 1.05, 0, TAU, 32, color(symbol), radius * 0.14, true)
-		var badge := center + Vector2(0.8, 0.75) * radius
-		canvas.draw_circle(badge, radius * 0.36, DARK)
-		for way: Vector2 in [Vector2.RIGHT, Vector2.DOWN]:
-			canvas.draw_line(badge - way * radius * 0.22, badge + way * radius * 0.22, GOLD, radius * 0.13)
+		WarriorArt.draw_warrior(canvas, symbol, Color("d8323f"), center + Vector2(0, radius * 0.25), radius * 1.05, Vector2(0.4, 0.9))
 	else:
-		WarriorArt.draw_element(canvas, symbol, center, radius)
+		Art.icon(canvas, symbol.trim_prefix("+"), center, radius * 1.32)
 
 
 static func color(symbol: String) -> Color:

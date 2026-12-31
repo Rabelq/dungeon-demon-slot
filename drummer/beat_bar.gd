@@ -17,7 +17,7 @@ func _draw() -> void:
 	var at := fposmod(beat, chart.cycle)
 	var current := chart.phase_at(beat)
 	var font := get_theme_default_font()
-	draw_rect(Rect2(Vector2.ZERO, size).grow(3), Color("160b12"))
+	Look.box(self, "bar", Rect2(Vector2.ZERO, size).grow(4))
 	for i in chart.phases.size():
 		var from: float = chart.phases[i].from
 		var color: Color = COLORS[chart.phases[i].id]
@@ -28,6 +28,7 @@ func _draw() -> void:
 		var bright := 1.0 if hit.has("word") else 0.4
 		draw_line(Vector2(_x(hit.beat) + 2, size.y), Vector2(_x(hit.beat) + 2, size.y - tall), Color(1, 0.95, 0.85, bright * (0.35 if hit.beat < at else 1.0)), 3)
 	draw_line(Vector2(_x(at), -6), Vector2(_x(at), size.y + 6), Color.WHITE, 4)
+	draw_string_outline(font, Vector2(0, -12), chart.phases[current].name, HORIZONTAL_ALIGNMENT_CENTER, size.x, 20, 8, Color("160b12"))
 	draw_string(font, Vector2(0, -12), chart.phases[current].name, HORIZONTAL_ALIGNMENT_CENTER, size.x, 20, Color("f6e6c8"))
 
 

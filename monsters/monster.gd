@@ -40,7 +40,7 @@ var _special := 0.0
 var _flash := 0.0
 var _walk := 0.0
 var _windup := 0.0
-var _facing := -1.0
+var _way := Vector2.LEFT
 var _birth := 0.0
 var _shown_damage := 0.0
 var _damage_pause := 0.0
@@ -195,8 +195,8 @@ func _place() -> void:
 	var path := Arena.path()
 	var here := path.sample_baked(progress)
 	var way := here.direction_to(path.sample_baked(progress + 3))
-	if absf(way.x) > 0.3:
-		_facing = signf(way.x)
+	if way != Vector2.ZERO:
+		_way = _way.slerp(way, 0.12) if _way.dot(way) > -0.9 else way
 	position = here + way.orthogonal() * _shift
 
 
@@ -242,6 +242,9 @@ func _say(text: String) -> void:
 
 
 func _leave() -> void:
+	var fx := Fx.of(_arena)
+	fx.puff(Art.Dot.SMOKE, position, 7, Color("2a1420", 0.8), radius() * 1.5, 70, 0.7)
+	fx.puff(Art.Dot.GLOW, position, 9, Color("ff8a3a"), radius() * 0.5, 170, 0.55, true, -160)
 	remove_from_group("enemies")
 	var tween := create_tween()
 	tween.tween_property(self, "modulate:a", 0.0, 0.3)
@@ -264,45 +267,47 @@ func _process(delta: float) -> void:
 		_damage_pause -= delta
 		if _damage_pause <= 0:
 			_show_damage()
+	_shed(delta)
 	queue_redraw()
 
 
 func _draw() -> void:
 	var size := radius() * lerpf(0.3, 1.0, _birth)
-	draw_colored_polygon(Figure._ellipse(Vector2(0, size * 0.95), Vector2(size, size * 0.36)), Color("160b12", 0.6))
+	Art.shadow(self, Vector2(0, size * 0.78), size)
 	var pose := MonsterArt.Pose.new()
+	pose.way = _way
 	pose.walk = _walk
 	pose.flash = _flash * 0.5
 	pose.angry = angry
+	pose.cold = minf(slow * 1.2, 0.7) if slow > 0 else 0.0
 	pose.windup = 1.0 - _windup / stats.bets_windup if _windup > 0 else 0.0
-	draw_set_transform(Vector2(0, -absf(sin(_walk)) * 3), 0, Vector2(-_facing, 1))
 	MonsterArt.draw(self, id, Vector2.ZERO, size, pose)
-	draw_set_transform(Vector2.ZERO)
 	_draw_marks(size)
 	# У целых врагов полоски нет, чтобы толпа не превращалась в кашу. У босса она внизу поля.
 	if hp < max_hp and not stats.get("boss", false):
-		var bar := Rect2(-size, -size * 1.4 - 8, size * 2, 4)
-		draw_rect(bar.grow(1), Color("160b12"))
+		var bar := Rect2(-size, -size * 1.9 - 8, size * 2, 6)
+		draw_rect(bar.grow(2), Color("160b12"))
 		draw_rect(Rect2(bar.position, Vector2(bar.size.x * hp / max_hp, bar.size.y)), Color("e8434d"))
+		draw_rect(Rect2(bar.position, Vector2(bar.size.x * hp / max_hp, 2)), Color("ff9a8a"))
 
 
-## Видно, что на враге: огоньки, капли, искры заряда, звёзды оглушения.
+## С врага сыплется то, чем его достали: огонь, яд, иней, искры, проклятие.
+func _shed(delta: float) -> void:
+	if not is_alive():
+		return
+	var fx := Fx.of(_arena)
+	var at := position - Vector2(0, radius() * 0.3)
+	for mark: Array in [[burn_left > 0, "fire", 9.0], [poison_left > 0, "poison", 6.0], [slow > 0, "ice", 2.5], [weak_left > 0, "dark", 3.0], [charge > 0, "lightning", 1.0 + charge]]:
+		if mark[0] and randf() < delta * mark[2]:
+			fx.burst(mark[1], at + Vector2.from_angle(randf() * TAU) * radius() * 0.6, 1, 0.55)
+
+
+## Метки, которые должны быть видны всегда: заряд и оглушение.
 func _draw_marks(size: float) -> void:
 	var now := Time.get_ticks_msec() / 1000.0
-	if slow > 0:
-		draw_circle(Vector2.ZERO, size * 1.05, Color(Data.element_color("water"), 0.3))
-	if weak_left > 0:
-		draw_arc(Vector2.ZERO, size * 1.1, 0, TAU, 24, Color("8a7a4a", 0.9), 3, true)
-	if burn_left > 0:
-		for i in 3:
-			var at := Vector2((i - 1) * size * 0.6, -size * 0.3 + sin(now * 9 + i * 2) * 3)
-			draw_colored_polygon([at + Vector2(-4, 5), at + Vector2(0, -9 - 3 * sin(now * 15 + i)), at + Vector2(4, 5)], Color("ff8a3c", 0.9))
-	if poison_left > 0:
-		for i in 3:
-			draw_circle(Vector2((i - 1) * size * 0.5, size * 0.2 - fmod(now * 18 + i * 7, 22)), 3, Data.element_color("poison"))
 	for i in mini(floori(charge), 8):
-		draw_circle(Vector2.from_angle(TAU * i / 8 + now * 3) * size * 1.15, 2.5, Data.element_color("lightning"))
+		Art.dot(self, Art.Dot.STAR, Vector2.from_angle(TAU * i / 8 + now * 3) * Vector2(size * 1.2, size * 0.8), Vector2.ONE * 16, Color("fff08a"))
 	if stun_left > 0:
 		for i in 3:
-			var at := Vector2.from_angle(TAU * i / 3 + now * 5) * Vector2(size * 0.8, size * 0.25) - Vector2(0, size * 1.2)
-			Figure.draw_stars(self, 1, at, 5)
+			var at := Vector2.from_angle(TAU * i / 3 + now * 5) * Vector2(size * 0.8, size * 0.25) - Vector2(0, size * 1.6)
+			Figure.draw_stars(self, 1, at, 7)

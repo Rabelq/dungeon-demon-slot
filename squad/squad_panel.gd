@@ -192,8 +192,9 @@ func _draw_ground() -> void:
 	for i in GameState.pad_count():
 		var at := Arena.pad(i)
 		if _unit(i).is_empty():
-			ground.draw_circle(at, PAD_RADIUS * 0.72, Color("160810", 0.5))
-			ground.draw_arc(at, PAD_RADIUS * 0.72, 0, TAU, 28, Color(GOLD, 0.55 + 0.45 * pulse if held >= 0 else 0.3), 5 if held >= 0 else 3, true)
+			if held >= 0:
+				Art.dot(ground, Art.Dot.GLOW, at, Vector2(150, 116), Color(GOLD, 0.45 + 0.4 * pulse))
+			Art.pad(ground, 0, at, PAD_RADIUS * 0.8, Color(1.25, 1.2, 1.05) if held >= 0 else Color(0.85, 0.8, 0.85))
 		if i == over and held >= 0:
 			ground.draw_circle(at, PAD_RADIUS, Color("fff0bd", 0.35))
 		if _is_pair(chosen, _unit(i)):
@@ -211,7 +212,6 @@ func _is_pair(chosen: Dictionary, other: Dictionary) -> bool:
 func _draw() -> void:
 	if GameState.places.is_empty():
 		return
-	draw_rect(Rect2(Vector2.ZERO, Arena.VIEW), Color(GOLD, 0.55), false, 2)
 	var held := _held()
 	var over := place_at(_mouse)
 	_draw_cells(over, held, 0.5 + 0.5 * sin(_time * 6))
@@ -234,14 +234,13 @@ func _draw_cells(over: int, held: int, pulse: float) -> void:
 	for i in int(Data.field.bench):
 		var rect := cell_rect(i)
 		var unit := _unit(pads + i)
-		draw_rect(rect, Color("241019"))
-		draw_rect(rect.grow(-1), Color("fff0bd") if pads + i == over and held >= 0 else Color(GOLD, 0.45), false, 2)
+		Look.box(self, "hot" if pads + i == over and held >= 0 else "cell", rect)
 		if unit.is_empty():
 			draw_string(font, Vector2(rect.position.x, rect.get_center().y + 5), "пусто", HORIZONTAL_ALIGNMENT_CENTER, CELL.x, 13, Color(TEXT, 0.25))
 			continue
 		if _dragging and _pressed == pads + i:
 			continue
-		WarriorArt.draw(self, unit, rect.position + Vector2(CELL.x / 2, 42), 22)
+		WarriorArt.draw(self, unit, rect.position + Vector2(CELL.x / 2, 46), 21)
 		draw_string(font, rect.position + Vector2(0, 92), Data.warrior(unit.warrior).name, HORIZONTAL_ALIGNMENT_CENTER, CELL.x, 13, TEXT)
 		var substance: String = Units.info(unit.substance).name
 		var note_size := 11
@@ -265,8 +264,7 @@ func _draw_sell(held: int) -> void:
 	var font := get_theme_default_font()
 	var active := held >= 0
 	var hot := active and SELL.has_point(_mouse)
-	draw_rect(SELL, Color("5a4310") if hot else Color("241019"))
-	draw_rect(SELL.grow(-1), Color(GOLD, 1.0 if active else 0.4), false, 2)
+	Look.box(self, "hot" if hot else ("sell" if active else "cell"), SELL)
 	var text: String = "Продать за %d" % Units.sell_price(_unit(held)) if active else "Продать: тащи сюда"
 	draw_string(font, SELL.position + Vector2(0, 34), text, HORIZONTAL_ALIGNMENT_CENTER, SELL.size.x, 14, GOLD if active else Color(TEXT, 0.6))
 

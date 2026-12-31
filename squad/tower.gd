@@ -3,6 +3,7 @@ extends Node2D
 ## Воин на поле: сам выбирает цель и бьёт. Числа считает Units.stats().
 
 const RADIUS := 32.0
+const FRONT := Vector2(-0.5, 0.8)  ## Между волнами смотрит на игрока.
 
 var unit: Dictionary
 var stats: Dictionary
@@ -12,7 +13,7 @@ var _arena: Arena
 var _squad: Squad
 var _cooldown := 0.0
 var _strike := 0.0
-var _aim := Vector2.LEFT
+var _aim := FRONT
 var _time := randf() * 10
 
 
@@ -41,6 +42,7 @@ func reach() -> float:
 func _physics_process(delta: float) -> void:
 	if GameState.phase != GameState.Phase.BATTLE:
 		disabled = 0
+		_aim = FRONT
 		return
 	disabled = maxf(disabled - delta, 0)
 	if disabled > 0:
@@ -90,6 +92,7 @@ func _hit(enemy: Monster) -> void:
 	var crit: bool = randf() < traits.crit
 	var damage: float = stats.damage * (rules.crit if crit else 1.0) * (1 + _squad.beat + _squad.beat_damage)
 	var at := enemy.position
+	Fx.hit(_arena, at, unit.substance, 1.4 if crit else 0.8)
 	var coins := int(stats.get("coins_per_kill", 0)) + int(traits.coins)
 	if traits.splash > 0:
 		SquadEffect.blast(_arena, at, traits.splash * Arena.CELL, _color())
@@ -141,10 +144,14 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	if _squad.beat > 0:
 		var pulse := 0.5 + 0.5 * sin(_time * 14)
-		draw_circle(Vector2(0, 4), RADIUS * (1.5 + 0.12 * pulse), Color("ffd76a", 0.28))
-		draw_arc(Vector2(0, 4), RADIUS * (1.5 + 0.12 * pulse), 0, TAU, 40, Color("ffd76a", 0.9), 3, true)
-	var bounce := absf(sin(_time * 7)) * 5 if _squad.beat > 0 else sin(_time * 2.2) * 1.2
-	WarriorArt.draw(self, unit, Vector2.ZERO, RADIUS, _aim, _strike, bounce)
+		Art.dot(self, Art.Dot.GLOW, Vector2(0, 14), Vector2(RADIUS * (5.0 + 0.5 * pulse), RADIUS * (3.9 + 0.4 * pulse)), Color("ffc23a", 0.95))
+		draw_set_transform(Vector2(0, 14), 0, Vector2(1, WarriorArt.SQUASH))
+		draw_arc(Vector2.ZERO, RADIUS * (1.45 + 0.12 * pulse), 0, TAU, 40, Color("ffe9a0", 0.9), 3, true)
+		draw_set_transform(Vector2.ZERO)
+	var bounce := absf(sin(_time * 7)) * 7 if _squad.beat > 0 else sin(_time * 2.2) * 1.2
+	# Замах виден перед самым ударом.
+	var ready_to_hit := _strike == 0 and _cooldown > 0 and _cooldown < 0.16 and GameState.phase == GameState.Phase.BATTLE
+	WarriorArt.draw(self, unit, Vector2.ZERO, RADIUS, _aim, -1.0 if ready_to_hit else _strike, bounce)
 	if disabled > 0:
 		for i in 6:
 			draw_line(Vector2.ZERO, Vector2.from_angle(TAU * i / 6) * 40, Color("f2eeff", 0.8), 2.5, true)

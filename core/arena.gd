@@ -9,6 +9,7 @@ const LANE := 62.0  ## Ширина тропинки.
 const ZOOM_MAX := 1.15
 const ZOOM_STEP := 1.18
 const PAN_SPEED := 700.0
+const FIELD: Texture2D = preload("res://art/field.webp")
 
 @onready var ground: Node2D = $Ground
 @onready var fighters: Node2D = $Fighters
@@ -23,6 +24,9 @@ var _shaking: Tween
 
 
 func _ready() -> void:
+	var glow := FieldGlow.new()
+	add_child(glow)
+	move_child(glow, 1)
 	show_all()
 
 
@@ -146,84 +150,6 @@ func show_shot(from: Vector2, to: Vector2, color: Color) -> void:
 	tween.tween_callback(shot.queue_free)
 
 
+## Пол, тропинка, ворота, сцена и мебель это одна картина, её рендерит tools/art/field.py по field.json.
 func _draw() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size()), Color("3c1020"))
-	_draw_floor()
-	var points := path().get_baked_points()
-	draw_polyline(points, Color("160810"), LANE + 20, true)
-	draw_polyline(points, Color("d99a3a"), LANE + 8, true)
-	draw_polyline(points, Color("6b4a3a"), LANE, true)
-	draw_polyline(points, Color("7d5845"), LANE - 18, true)
-	# Следы на тропинке показывают, куда идут враги.
-	var at := 60.0
-	var left := 1.0
-	while at < path().get_baked_length() - 40:
-		var here := path().sample_baked(at)
-		var way := here.direction_to(path().sample_baked(at + 4))
-		draw_set_transform(here + way.orthogonal() * 10 * left, way.angle())
-		draw_colored_polygon(Figure._ellipse(Vector2.ZERO, Vector2(9, 5)), Color("4a3026"))
-		draw_circle(Vector2(12, 0), 3.5, Color("4a3026"))
-		left = -left
-		at += 34
-	draw_set_transform(Vector2.ZERO)
-	_draw_gate()
-
-
-## Ковёр казино: ромбы, а между тропинками столы, фишки и свечи. Рисунок всегда один и тот же.
-func _draw_floor() -> void:
-	var step := 72.0
-	for x in ceili(size().x / step) + 1:
-		for y in ceili(size().y / step) + 1:
-			var at := Vector2(x + 0.5 * (y % 2), y) * step
-			draw_colored_polygon([at + Vector2(0, -26), at + Vector2(20, 0), at + Vector2(0, 26), at + Vector2(-20, 0)], Color("4a1628"))
-			draw_circle(at, 4, Color("f2b84b", 0.16))
-	var luck := RandomNumberGenerator.new()
-	luck.seed = 7
-	var placed: Array[Vector2] = []
-	for i in 260:
-		var at := Vector2(luck.randf_range(50, size().x - 50), luck.randf_range(50, size().y - 50))
-		var kind := luck.randi_range(0, 3)
-		var need := 190.0 if kind == 0 else 128.0
-		if path().get_closest_point(at).distance_to(at) < need or at.distance_to(Data.point(Data.field.hero)) < 220 \
-				or placed.any(func(other: Vector2) -> bool: return other.distance_to(at) < 105):
-			continue
-		placed.append(at)
-		match kind:
-			0:
-				draw_colored_polygon(Figure._ellipse(at + Vector2(0, 10), Vector2(74, 48)), Color("160810"))
-				draw_colored_polygon(Figure._ellipse(at, Vector2(74, 48)), Color("8a5a32"))
-				draw_colored_polygon(Figure._ellipse(at, Vector2(64, 39)), Color("1f6a45"))
-				for card in 3:
-					draw_rect(Rect2(at + Vector2(-34 + card * 24, -14), Vector2(17, 25)), Color("f6f0e4"))
-					draw_circle(at + Vector2(-25.5 + card * 24, -2), 4, Color("d8202c") if card != 1 else Color("160b12"))
-			1:
-				for chip in 5:
-					var top := at - Vector2(0, chip * 7)
-					draw_colored_polygon(Figure._ellipse(top + Vector2(0, 4), Vector2(19, 10)), Color("160810"))
-					draw_colored_polygon(Figure._ellipse(top, Vector2(19, 10)), [Color("d8202c"), Color("f6e6c8"), Color("3a55c8")][(chip + i) % 3])
-			2:
-				for candle in 3:
-					var foot := at + Vector2((candle - 1) * 17, absf(candle - 1) * 8)
-					draw_circle(foot - Vector2(0, 32), 26, Color("ffb04a", 0.09))
-					draw_rect(Rect2(foot - Vector2(5, 24), Vector2(10, 28)), Color("f0dcc0"))
-					draw_colored_polygon([foot + Vector2(-5, -26), foot + Vector2(0, -42), foot + Vector2(5, -26)], Color("ffb04a"))
-			_:
-				draw_set_transform(at, luck.randf_range(-0.4, 0.4))
-				draw_rect(Rect2(-20, -20, 40, 40), Color("160810"))
-				draw_rect(Rect2(-18, -18, 36, 36), Color("f0e6d8"))
-				for pip: Vector2 in [Vector2(-9, -9), Vector2(9, 9), Vector2.ZERO, Vector2(-9, 9), Vector2(9, -9)]:
-					draw_circle(pip, 3.5, Color("b3261e"))
-				draw_set_transform(Vector2.ZERO)
-
-
-func _draw_gate() -> void:
-	var at := path().sample_baked(62)
-	for i in 6:
-		draw_circle(at, 120 - i * 16, Color("ff4636", 0.08))
-	draw_rect(Rect2(at.x - 40, at.y - 74, 60, 22), Color("2a0f18"))
-	draw_rect(Rect2(at.x - 40, at.y + 52, 60, 22), Color("2a0f18"))
-	for side in [-1, 1]:
-		var post := at + Vector2(20, 63 * side)
-		draw_circle(post, 21, Color("160810"))
-		draw_circle(post, 17, Color("8a2a1c"))
-		draw_colored_polygon([post + Vector2(-8, 4), post + Vector2(0, -26), post + Vector2(8, 4)], Color("ff8a3c"))
+	draw_texture_rect(FIELD, Rect2(Vector2.ZERO, size()), false)

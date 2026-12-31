@@ -1,4 +1,4 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://core/main.gd" id="1"]
 [ext_resource type="PackedScene" path="res://core/arena.tscn" id="2"]
@@ -8,6 +8,16 @@
 [ext_resource type="PackedScene" path="res://squad/squad.tscn" id="6"]
 [ext_resource type="PackedScene" path="res://squad/squad_panel.tscn" id="7"]
 [ext_resource type="Script" path="res://drummer/beat_bar.gd" id="8"]
+
+[ext_resource type="Texture2D" path="res://art/backdrop.webp" id="9"]
+[ext_resource type="Script" path="res://art/lacquer_box.gd" id="10"]
+[ext_resource type="FontFile" path="res://art/title.ttf" id="11"]
+
+[sub_resource type="StyleBox" id="frame"]
+script = ExtResource("10")
+hollow = true
+radius = 6.0
+rim = 5.0
 
 [node name="Main" type="Control"]
 layout_mode = 3
@@ -23,6 +33,15 @@ anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 
+[node name="Backdrop" type="TextureRect" parent="Map"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+texture = ExtResource("9")
+expand_mode = 1
+
 [node name="TopBar" type="HBoxContainer" parent="Map"]
 layout_mode = 0
 offset_left = 16.0
@@ -35,12 +54,14 @@ theme_override_constants/separation = 16
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
+theme_override_fonts/font = ExtResource("11")
 theme_override_font_sizes/font_size = 20
 
 [node name="GoldLabel" type="Label" parent="Map/TopBar"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.949, 0.722, 0.294, 1)
+theme_override_fonts/font = ExtResource("11")
 theme_override_font_sizes/font_size = 20
 
 [node name="SpeedButton" type="Button" parent="Map/TopBar"]
@@ -86,6 +107,15 @@ mouse_filter = 2
 clip_contents = true
 
 [node name="Arena" parent="Map/View" instance=ExtResource("2")]
+
+[node name="Frame" type="Panel" parent="Map"]
+layout_mode = 0
+offset_left = 389.0
+offset_top = 69.0
+offset_right = 1267.0
+offset_bottom = 563.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("frame")
 
 [node name="Monsters" parent="Map" node_paths=PackedStringArray("arena") instance=ExtResource("5")]
 arena = NodePath("../View/Arena")
@@ -173,6 +203,7 @@ theme_override_constants/separation = 20
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.949, 0.722, 0.294, 1)
+theme_override_fonts/font = ExtResource("11")
 theme_override_font_sizes/font_size = 38
 horizontal_alignment = 1
 

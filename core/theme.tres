@@ -1,84 +1,77 @@
-[gd_resource type="Theme" format=3]
+[gd_resource type="Theme" load_steps=9 format=3]
 
-[sub_resource type="StyleBoxFlat" id="panel"]
-bg_color = Color(0.141, 0.063, 0.102, 1)
-border_color = Color(0.949, 0.722, 0.294, 0.45)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-corner_radius_top_left = 10
-corner_radius_top_right = 10
-corner_radius_bottom_right = 10
-corner_radius_bottom_left = 10
+[ext_resource type="Script" path="res://art/lacquer_box.gd" id="1"]
+[ext_resource type="FontFile" path="res://art/text.ttf" id="2"]
+
+[sub_resource type="StyleBox" id="panel"]
+script = ExtResource("1")
 content_margin_left = 14.0
 content_margin_top = 10.0
 content_margin_right = 14.0
 content_margin_bottom = 10.0
+top = Color(0.227, 0.071, 0.149, 1)
+bottom = Color(0.102, 0.031, 0.071, 1)
+metal = Color(0.949, 0.722, 0.294, 1)
+gloss = 0.04
+shadow = 10.0
+rim = 3.0
+radius = 12.0
 
-[sub_resource type="StyleBoxFlat" id="normal"]
-bg_color = Color(0.722, 0.153, 0.2, 1)
-border_color = Color(0.949, 0.722, 0.294, 0.8)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-corner_radius_top_left = 10
-corner_radius_top_right = 10
-corner_radius_bottom_right = 10
-corner_radius_bottom_left = 10
+[sub_resource type="StyleBox" id="normal"]
+script = ExtResource("1")
 content_margin_left = 18.0
 content_margin_top = 9.0
 content_margin_right = 18.0
 content_margin_bottom = 9.0
+top = Color(0.847, 0.157, 0.227, 1)
+bottom = Color(0.478, 0.055, 0.125, 1)
+metal = Color(1.0, 0.784, 0.353, 1)
+gloss = 0.2
+shadow = 6.0
+rim = 3.0
+radius = 10.0
 
-[sub_resource type="StyleBoxFlat" id="hover"]
-bg_color = Color(0.863, 0.22, 0.263, 1)
-border_color = Color(0.949, 0.722, 0.294, 1)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-corner_radius_top_left = 10
-corner_radius_top_right = 10
-corner_radius_bottom_right = 10
-corner_radius_bottom_left = 10
+[sub_resource type="StyleBox" id="hover"]
+script = ExtResource("1")
 content_margin_left = 18.0
 content_margin_top = 9.0
 content_margin_right = 18.0
 content_margin_bottom = 9.0
+top = Color(1.0, 0.267, 0.314, 1)
+bottom = Color(0.627, 0.102, 0.173, 1)
+metal = Color(1.0, 0.878, 0.541, 1)
+gloss = 0.26
+shadow = 6.0
+rim = 3.0
+radius = 10.0
 
-[sub_resource type="StyleBoxFlat" id="pressed"]
-bg_color = Color(0.549, 0.102, 0.153, 1)
-border_color = Color(0.949, 0.722, 0.294, 1)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-corner_radius_top_left = 10
-corner_radius_top_right = 10
-corner_radius_bottom_right = 10
-corner_radius_bottom_left = 10
+[sub_resource type="StyleBox" id="pressed"]
+script = ExtResource("1")
 content_margin_left = 18.0
 content_margin_top = 9.0
 content_margin_right = 18.0
 content_margin_bottom = 9.0
+top = Color(0.478, 0.055, 0.125, 1)
+bottom = Color(0.659, 0.11, 0.188, 1)
+metal = Color(1.0, 0.784, 0.353, 1)
+gloss = 0.05
+shadow = 2.0
+rim = 3.0
+radius = 10.0
 
-[sub_resource type="StyleBoxFlat" id="disabled"]
-bg_color = Color(0.196, 0.118, 0.157, 1)
-border_color = Color(0.4, 0.3, 0.35, 0.6)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-corner_radius_top_left = 10
-corner_radius_top_right = 10
-corner_radius_bottom_right = 10
-corner_radius_bottom_left = 10
+[sub_resource type="StyleBox" id="disabled"]
+script = ExtResource("1")
 content_margin_left = 18.0
 content_margin_top = 9.0
 content_margin_right = 18.0
 content_margin_bottom = 9.0
+top = Color(0.227, 0.133, 0.188, 1)
+bottom = Color(0.133, 0.071, 0.11, 1)
+metal = Color(0.478, 0.353, 0.29, 1)
+gloss = 0.05
+shadow = 3.0
+rim = 3.0
+radius = 10.0
 
 [sub_resource type="StyleBoxFlat" id="focus"]
 draw_center = false
@@ -98,7 +91,8 @@ content_margin_right = 18.0
 content_margin_bottom = 9.0
 
 [resource]
-default_font_size = 16
+default_font = ExtResource("2")
+default_font_size = 17
 Button/colors/font_color = Color(1, 0.945, 0.827, 1)
 Button/colors/font_hover_color = Color(1, 1, 1, 1)
 Button/colors/font_pressed_color = Color(1, 0.945, 0.827, 1)

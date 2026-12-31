@@ -1,9 +1,11 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://slot/slot.gd" id="1"]
 [ext_resource type="Script" path="res://slot/machine.gd" id="2"]
 [ext_resource type="Script" path="res://slot/unit_card.gd" id="3"]
 [ext_resource type="Script" path="res://slot/sounds.gd" id="4"]
+
+[ext_resource type="FontFile" path="res://art/title.ttf" id="5"]
 
 [node name="Slot" type="PanelContainer"]
 custom_minimum_size = Vector2(360, 632)
@@ -23,6 +25,7 @@ theme_override_constants/separation = 6
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.82, 0.36, 1)
+theme_override_fonts/font = ExtResource("5")
 theme_override_font_sizes/font_size = 24
 horizontal_alignment = 1
 text = "Монеты: 0"

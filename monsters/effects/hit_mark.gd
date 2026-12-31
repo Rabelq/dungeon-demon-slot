@@ -2,6 +2,8 @@ class_name HitMark
 extends Node2D
 ## Круг на полу, который заполняется к моменту удара.
 
+const INK := Color("160b12")
+
 var _radius := 0.0
 var _time := 1.0
 var _passed := 0.0
@@ -29,6 +31,8 @@ func _physics_process(delta: float) -> void:
 
 func _draw() -> void:
 	var part := clampf(_passed / _time, 0, 1)
-	draw_circle(Vector2.ZERO, _radius, Color("ff3030", 0.13))
-	draw_circle(Vector2.ZERO, _radius * part, Color("ff3030", 0.24))
-	draw_arc(Vector2.ZERO, _radius, 0, TAU, 48, Color("ff6a4a", 0.6 + part * 0.4), 3, true)
+	draw_set_transform(Vector2.ZERO, 0, Vector2(1, WarriorArt.SQUASH))
+	Art.dot(self, Art.Dot.GLOW, Vector2.ZERO, Vector2.ONE * _radius * 3.4 * part, Color("ff2a1a", 0.8))
+	draw_arc(Vector2.ZERO, _radius, 0, TAU, 48, INK, 8, true)
+	draw_arc(Vector2.ZERO, _radius, -PI / 2, -PI / 2 + TAU * part, 48, Color("ff4a30"), 6, true)
+	Art.dot(self, Art.Dot.SWIRL, Vector2.ZERO, Vector2.ONE * _radius * 1.8, Color("ff6a4a", 0.35 + 0.5 * part))

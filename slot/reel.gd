@@ -107,14 +107,15 @@ func _draw() -> void:
 			continue
 		var symbol := _strip[i + 1]
 		var center := Vector2(CELL / 2, (i - _scroll + ROWS / 2 - 1) * CELL)
-		draw_circle(center, 38, Color(SymbolArt.color(symbol), 0.10))
+		Art.dot(self, Art.Dot.GLOW, center + Vector2(0, 6), Vector2(104, 92), Color(0.25, 0.08, 0.05, 0.55))
 		# На ходу символы вытянуты, это заменяет размытие.
 		if spinning:
 			draw_set_transform(Vector2(0, center.y * -0.22), 0, Vector2(1, 1.22))
 		SymbolArt.draw(self, symbol, center, 29)
 		draw_set_transform(Vector2.ZERO)
 	# Тень сверху и снизу, чтобы барабан казался круглым.
-	for i in 8:
-		var shade := Color(0.05, 0.02, 0.04, 0.42 * (1 - i / 8.0))
-		draw_rect(Rect2(0, i * 5, CELL, 5), shade)
-		draw_rect(Rect2(0, size.y - (i + 1) * 5, CELL, 5), shade)
+	var shade := Color(0.12, 0.03, 0.06, 0.85)
+	var none := Color(shade, 0)
+	var deep := size.y * 0.34
+	draw_polygon([Vector2.ZERO, Vector2(CELL, 0), Vector2(CELL, deep), Vector2(0, deep)], [shade, shade, none, none])
+	draw_polygon([Vector2(0, size.y - deep), Vector2(CELL, size.y - deep), size, Vector2(0, size.y)], [none, none, shade, shade])

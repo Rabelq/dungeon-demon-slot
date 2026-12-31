@@ -26,9 +26,6 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
 	var part := clampf(_passed / TIME, 0, 1)
-	var fade := Color(_color, 1 - part)
-	draw_circle(Vector2.ZERO, _radius * sqrt(part), Color(_color, (1 - part) * 0.3))
-	draw_arc(Vector2.ZERO, _radius * sqrt(part), 0, TAU, 40, fade, 5 * (1 - part) + 1, true)
-	for i in 8:
-		var way := Vector2.from_angle(TAU * i / 8 + 0.3)
-		draw_line(way * _radius * part, way * _radius * (part + 0.18), fade, 3)
+	draw_set_transform(Vector2.ZERO, 0, Vector2(1, WarriorArt.SQUASH))
+	Art.dot(self, Art.Dot.GLOW, Vector2.ZERO, Vector2.ONE * _radius * 3 * sqrt(part), Color(_color, 1 - part))
+	SquadEffect.ring(self, _radius * sqrt(part), _radius * 0.35 * (1 - part), Color(_color.lightened(0.3), 1 - part))

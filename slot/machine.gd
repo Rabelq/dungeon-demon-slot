@@ -9,6 +9,7 @@ const GAP := 4.0
 const EDGE := 22.0
 const IDLE_RIM := Color("7a2233")
 const BULBS_ACROSS := 11
+const FRAME: Texture2D = preload("res://art/slot_frame.webp")
 
 var reels: Array[SlotReel] = []
 var rim := IDLE_RIM
@@ -96,16 +97,14 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
 	var body := Rect2(Vector2.ZERO, size)
-	for i in 4:
-		draw_rect(body.grow(1 + i * 2), Color(rim, (0.10 + 0.25 * _flash) * (1 - i / 4.0)), false, 2)
-	draw_rect(body, Color("4a1020").lerp(rim, 0.35 + 0.3 * _flash))
-	draw_rect(body, rim.lightened(0.25 * _flash), false, 3)
-	var window := body.grow(-EDGE)
-	draw_rect(window.grow(4), SymbolArt.GOLD.darkened(0.25))
-	draw_rect(window, SymbolArt.DARK)
+	# Свет вокруг автомата цвета последнего вещества.
+	Art.dot(self, Art.Dot.GLOW, body.get_center(), body.size * 1.75, Color(rim, 0.35 + 0.5 * _flash))
+	draw_rect(body.grow(-EDGE + 4), SymbolArt.DARK)
 	for i in 3:
-		draw_rect(Rect2(reels[i].position, reels[i].size), Color("2b1421"))
-	_draw_bulbs(body.grow(-9))
+		var strip := Rect2(reels[i].position, reels[i].size)
+		draw_rect(strip, Color("f0dcb8"))
+		for line in [0.25, 0.75]:
+			draw_rect(Rect2(strip.position + Vector2(0, strip.size.y * line), Vector2(strip.size.x, 1)), Color("a8743a", 0.5))
 
 
 func _draw_bulbs(track: Rect2) -> void:
@@ -130,17 +129,23 @@ func _draw_bulbs(track: Rect2) -> void:
 		else:
 			lit = posmod(i - int(_time * 2.5), 5) == 0
 		if lit:
-			draw_circle(bulbs[i], 7, Color(rim.lightened(0.4), 0.3))
-		draw_circle(bulbs[i], 3.6, Color("fff0bd") if lit else Color("7d4a2c"))
+			Art.dot(_overlay, Art.Dot.GLOW, bulbs[i], Vector2.ONE * 34, Color("ffb84a", 0.9))
+			Art.dot(_overlay, Art.Dot.GLOW, bulbs[i], Vector2.ONE * 15, Color("fffbe0"))
 
 
 func _draw_overlay() -> void:
 	var line := Rect2(EDGE, size.y / 2 - SlotReel.CELL / 2 + 2, size.x - EDGE * 2, SlotReel.CELL - 4)
 	# Соседние символы притушены: считается только средняя строка.
-	_overlay.draw_rect(Rect2(EDGE, EDGE, line.size.x, line.position.y - EDGE), Color(0.05, 0.02, 0.04, 0.6))
-	_overlay.draw_rect(Rect2(EDGE, line.end.y, line.size.x, size.y - EDGE - line.end.y), Color(0.05, 0.02, 0.04, 0.6))
+	_overlay.draw_rect(Rect2(EDGE, EDGE, line.size.x, line.position.y - EDGE), Color(0.1, 0.03, 0.06, 0.45))
+	_overlay.draw_rect(Rect2(EDGE, line.end.y, line.size.x, size.y - EDGE - line.end.y), Color(0.1, 0.03, 0.06, 0.45))
+	_overlay.draw_texture_rect(FRAME, Rect2(Vector2.ZERO, size), false)
+	_draw_bulbs(Rect2(Vector2.ZERO, size).grow(-9))
 	var pulse := 0.5 + 0.5 * sin(_time * 9)
-	_overlay.draw_rect(line, Color(SymbolArt.GOLD, 0.5 + 0.5 * pulse if _won else 0.7), false, 5 if _won else 2)
+	_overlay.draw_rect(line, Color("5a1020", 0.9), false, 5)
+	_overlay.draw_rect(line, Color("ffe08a") if not _won else Color("ffe08a").lerp(Color("ff5a3a"), pulse), false, 4 if _won else 2)
+	for side: float in [-1.0, 1.0]:
+		var tip := Vector2(size.x / 2 + side * (size.x / 2 - EDGE - 9), size.y / 2)
+		_overlay.draw_colored_polygon([tip, tip + Vector2(side * 13, -9), tip + Vector2(side * 13, 9)], Color("e0202c"))
 	if suspense and not reels[1].spinning:
 		var column := Rect2(reels[2].position, reels[2].size)
 		_overlay.draw_rect(column.grow(1), Color(SymbolArt.GOLD, 0.6 + 0.4 * sin(_time * 22)), false, 4)
@@ -162,18 +167,11 @@ func _setup_coins() -> void:
 	_coins.initial_velocity_min = 160
 	_coins.initial_velocity_max = 420
 	_coins.gravity = Vector2(0, 900)
-	_coins.scale_amount_min = 0.35
-	_coins.scale_amount_max = 0.7
-	var shape := Gradient.new()
-	shape.offsets = [0.0, 0.62, 0.68, 0.94, 1.0]
-	shape.colors = [Color.WHITE, Color.WHITE, Color(0.7, 0.55, 0.4), Color(0.7, 0.55, 0.4), Color(1, 1, 1, 0)]
-	var coin := GradientTexture2D.new()
-	coin.gradient = shape
-	coin.fill = GradientTexture2D.FILL_RADIAL
-	coin.fill_from = Vector2(0.5, 0.5)
-	coin.fill_to = Vector2(1, 0.5)
-	coin.width = 24
-	coin.height = 24
+	_coins.scale_amount_min = 0.14
+	_coins.scale_amount_max = 0.26
+	_coins.angular_velocity_max = 300
+	var coin := AtlasTexture.new()
+	coin.atlas = Art.COIN
+	coin.region = Rect2(128, 0, 128, 128)
 	_coins.texture = coin
-	_coins.color = Color("ffd15c")
 	add_child(_coins)

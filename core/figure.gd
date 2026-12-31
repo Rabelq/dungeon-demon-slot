@@ -15,13 +15,13 @@ static func draw(canvas: CanvasItem, stats: Dictionary, center: Vector2, radius:
 
 
 ## Ряд звёзд, center указывает на середину ряда.
-static func draw_stars(canvas: CanvasItem, count: int, center: Vector2, radius: float) -> void:
+static func draw_stars(canvas: CanvasItem, count: int, center: Vector2, radius: float, color := Color("ffc84a")) -> void:
 	for i in count:
 		var middle := center + Vector2((i - (count - 1) / 2.0) * radius * 2.3, 0)
 		var points := PackedVector2Array()
 		for corner in 10:
 			points.append(middle + Vector2.from_angle(TAU * corner / 10 - PI / 2) * radius * (1.0 if corner % 2 == 0 else 0.45))
-		canvas.draw_colored_polygon(points, Color("f2b84b"))
+		canvas.draw_colored_polygon(points, color)
 
 
 static func _draw_chip(canvas: CanvasItem, center: Vector2, radius: float, rim: Color) -> void:

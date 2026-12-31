@@ -7,37 +7,73 @@ var _progress := 0.0
 
 
 static func slash(arena: Arena, at: Vector2, size: float, color: Color) -> void:
-	_add(arena, at, 0.28, func(canvas: SquadEffect, t: float) -> void:
-		var from := -PI / 2 + t * TAU
-		canvas.draw_circle(Vector2.ZERO, size, Color(color, 0.1 * (1 - t)))
-		canvas.draw_arc(Vector2.ZERO, size * 0.72, from, from + 2.4, 24, Color(color, 0.55 * (1 - t)), 15, true)
-		canvas.draw_arc(Vector2.ZERO, size * 0.8, from, from + 2.4, 24, Color("fff6dd", 1 - t), 3, true))
+	_add(arena, at, 0.3, func(canvas: SquadEffect, t: float) -> void:
+		var head := -PI / 2 + sqrt(t) * TAU * 1.1
+		canvas.draw_set_transform(Vector2.ZERO, 0, Vector2(1, WarriorArt.SQUASH))
+		for half in 2:
+			_crescent(canvas, size * 0.95, head + half * PI, 2.3, size * 0.42, Color(color, 0.75 * (1 - t)))
+			_crescent(canvas, size * 0.95, head + half * PI, 1.7, size * 0.13, Color(1, 0.98, 0.9, 1 - t)))
 
 
 static func stomp(arena: Arena, at: Vector2, size: float, color: Color) -> void:
-	_add(arena, at, 0.45, func(canvas: SquadEffect, t: float) -> void:
-		canvas.draw_circle(Vector2.ZERO, size * sqrt(t), Color(color, 0.25 * (1 - t)))
-		canvas.draw_arc(Vector2.ZERO, size * sqrt(t), 0, TAU, 48, Color(color, 1 - t), 8 * (1 - t) + 1, true)
+	Fx.of(arena).puff(Art.Dot.ROCK, at + Vector2(0, 16), 9, Color("a88468"), 13, 260, 0.5, false, 420)
+	Fx.of(arena).puff(Art.Dot.SMOKE, at + Vector2(0, 16), 6, Color("6a4a48", 0.6), 52, 130, 0.6)
+	_add(arena, at + Vector2(0, 14), 0.5, func(canvas: SquadEffect, t: float) -> void:
+		canvas.draw_set_transform(Vector2.ZERO, 0, Vector2(1, WarriorArt.SQUASH))
+		Art.dot(canvas, Art.Dot.GLOW, Vector2.ZERO, Vector2.ONE * size * 2.6 * sqrt(t), Color(color, 0.8 * (1 - t)))
+		ring(canvas, size * sqrt(t), size * 0.32 * (1 - t), Color(color.lightened(0.25), 1 - t))
+		# Трещины светятся и гаснут.
 		for i in 7:
 			var way := Vector2.from_angle(TAU * i / 7 + 0.4)
-			canvas.draw_line(way * size * 0.3, way * size * (0.4 + 0.5 * t), Color("160b12", 0.8 * (1 - t)), 3, true))
+			var crack: PackedVector2Array = [way * size * 0.2, way.rotated(0.16) * size * 0.45, way.rotated(-0.05) * size * 0.72]
+			canvas.draw_polyline(crack, Color("160b12", 0.8 * (1 - t)), 7, true)
+			canvas.draw_polyline(crack, Color(color.lightened(0.4), 1 - t), 2.5, true))
 
 
 static func bolt(arena: Arena, points: Array[Vector2], color: Color) -> void:
-	var line := PackedVector2Array([points[0]])
-	for i in range(1, points.size()):
-		for step in [0.33, 0.66]:
-			line.append(points[i - 1].lerp(points[i], step) + Vector2(randf_range(-9, 9), randf_range(-9, 9)))
-		line.append(points[i])
-	_add(arena, Vector2.ZERO, 0.22, func(canvas: SquadEffect, t: float) -> void:
-		canvas.draw_polyline(line, Color(color, 0.6 * (1 - t)), 8, true)
-		canvas.draw_polyline(line, Color("fff6dd", 1 - t), 2.5, true))
+	_add(arena, Vector2.ZERO, 0.26, func(canvas: SquadEffect, t: float) -> void:
+		# Каждый кадр новый излом: разряд дрожит.
+		var line := PackedVector2Array([points[0]])
+		for i in range(1, points.size()):
+			for step in 5:
+				line.append(points[i - 1].lerp(points[i], (step + 1) / 6.0) + Vector2(randf_range(-12, 12), randf_range(-12, 12)))
+			line.append(points[i])
+		canvas.draw_polyline(line, Color(color, 0.3 * (1 - t)), 20, true)
+		canvas.draw_polyline(line, Color(color.lightened(0.25), 0.85 * (1 - t)), 8, true)
+		canvas.draw_polyline(line, Color(1, 1, 1, 1 - t * t), 3, true)
+		for point in points:
+			Art.dot(canvas, Art.Dot.STAR, point, Vector2.ONE * 60 * (1 - t), Color.WHITE))
 
 
 static func blast(arena: Arena, at: Vector2, size: float, color: Color) -> void:
-	_add(arena, at, 0.35, func(canvas: SquadEffect, t: float) -> void:
-		canvas.draw_circle(Vector2.ZERO, size * sqrt(t), Color(color, 0.45 * (1 - t)))
-		canvas.draw_arc(Vector2.ZERO, size * sqrt(t), 0, TAU, 40, Color(color.lightened(0.5), 1 - t), 4, true))
+	Fx.of(arena).puff(Art.Dot.SMOKE, at, 4, Color(color.darkened(0.6), 0.6), size * 0.7, 90, 0.5)
+	Fx.of(arena).puff(Art.Dot.GLOW, at, 6, color.lightened(0.3), size * 0.22, 230, 0.4, true)
+	_add(arena, at, 0.38, func(canvas: SquadEffect, t: float) -> void:
+		canvas.draw_set_transform(Vector2.ZERO, 0, Vector2(1, WarriorArt.SQUASH))
+		Art.dot(canvas, Art.Dot.GLOW, Vector2.ZERO, Vector2.ONE * size * (1.6 + 1.6 * sqrt(t)), Color(color, 1 - t))
+		Art.dot(canvas, Art.Dot.GLOW, Vector2.ZERO, Vector2.ONE * size * 1.3 * (1 - t), Color(1, 1, 0.92, 1 - t))
+		ring(canvas, size * sqrt(t), size * 0.3 * (1 - t), Color(color.lightened(0.4), 1 - t)))
+
+
+## Кольцо, которое тает к середине.
+static func ring(canvas: CanvasItem, r: float, width: float, color: Color) -> void:
+	_crescent(canvas, r, 0, TAU, minf(width, r * 0.45), Color(color, color.a * 0.8), 0.0)
+
+
+## Серп: яркий у головы и по внешнему краю, к хвосту и внутрь исчезает.
+static func _crescent(canvas: CanvasItem, r: float, head: float, sweep: float, width: float, color: Color, tail := 1.0) -> void:
+	if r < 3 or width < 1:
+		return
+	var parts := 26
+	for i in parts:
+		var quad := PackedVector2Array()
+		var colors := PackedColorArray()
+		for corner: Array in [[i, 1], [i + 1, 1], [i + 1, 0], [i, 0]]:
+			var t: float = corner[0] / float(parts)
+			var power := 1 - t * tail
+			quad.append(Vector2.from_angle(head - sweep * t) * maxf(r - (0.0 if corner[1] == 1 else width * maxf(power, 0.05)), 0))
+			colors.append(Color(color, color.a * power * corner[1]))
+		canvas.draw_polygon(quad, colors)
 
 
 ## Воины слетаются с прежних мест в одного, затем вспышка.
@@ -46,10 +82,12 @@ static func merge(arena: Arena, from: Array, to: Vector2, color: Color) -> void:
 		var flight := minf(t / 0.45, 1)
 		if flight < 1:
 			for point: Vector2 in from:
-				canvas.draw_circle((point - to) * (1 - flight * flight), 24, color)
-				canvas.draw_circle((point - to) * (1 - flight * flight), 13, Color("fff6dd"))
+				Art.dot(canvas, Art.Dot.GLOW, (point - to) * (1 - flight * flight), Vector2.ONE * 110, color)
+				Art.dot(canvas, Art.Dot.STAR, (point - to) * (1 - flight * flight), Vector2.ONE * 80, Color.WHITE)
 			return
 		var burst := (t - 0.45) / 0.55
+		Art.dot(canvas, Art.Dot.GLOW, Vector2.ZERO, Vector2.ONE * 330 * sqrt(burst), Color(color.lightened(0.3), 1 - burst))
+		Art.dot(canvas, Art.Dot.STAR, Vector2.ZERO, Vector2.ONE * 280 * (1 - burst), Color(1, 1, 1, 1 - burst))
 		for i in 12:
 			var ray := Vector2.from_angle(TAU * i / 12)
 			canvas.draw_line(ray * (20 + 40 * burst), ray * (34 + 60 * burst), Color("f2b84b", 1 - burst), 4, true)

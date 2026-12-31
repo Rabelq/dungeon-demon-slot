@@ -46,7 +46,7 @@ func _draw() -> void:
 	elif GameState.phase == GameState.Phase.BATTLE:
 		if _title_left > 0:
 			var alpha := minf(_title_left * 2, 1)
-			_text(Vector2(0, Arena.VIEW.y * 0.36), Arena.VIEW.x, _title, 46, Color(GOLD, alpha), 12)
+			_text(Vector2(0, Arena.VIEW.y * 0.36), Arena.VIEW.x, _title, 54, Color(GOLD, alpha), 14, Art.TITLE)
 		if _has_boss():
 			_draw_boss_bar()
 
@@ -65,30 +65,26 @@ func _groups(wave: int) -> Array[Dictionary]:
 
 func _draw_preview() -> void:
 	var groups := _groups(GameState.wave)
-	draw_rect(PREVIEW, Color(INK, 0.7))
-	draw_rect(PREVIEW, Color(GOLD, 0.5), false, 1.5)
+	Look.box(self, "cell", PREVIEW)
 	var font := ThemeDB.fallback_font
 	draw_string(font, PREVIEW.position + Vector2(8, 28), "Идут", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, GOLD)
 	var step := (PREVIEW.size.x - 50) / groups.size()
 	for i in groups.size():
 		var at := PREVIEW.position + Vector2(66 + step * i, 24)
-		MonsterArt.draw(self, groups[i].id, at, 14, MonsterArt.Pose.new())
+		MonsterArt.draw(self, groups[i].id, at + Vector2(0, 2), 13, MonsterArt.Pose.new())
 		draw_string(font, at + Vector2(22, 6), "×%d" % groups[i].count, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, TEXT)
 
 
 func _draw_boss_bar() -> void:
-	draw_rect(BOSS_BAR.grow(3), INK)
 	var full := BOSS_BAR.size.x
-	draw_rect(Rect2(BOSS_BAR.position, Vector2(full * _boss_trail, BOSS_BAR.size.y)), Color("f6c9a0"))
-	draw_rect(Rect2(BOSS_BAR.position, Vector2(full * _boss.hp / _boss.max_hp, BOSS_BAR.size.y)), Color("d8202c"))
+	Look.bar(self, BOSS_BAR, _boss.hp / _boss.max_hp, Color("e0202c"), _boss_trail)
 	# Черта на половине: здесь босс ускорится и позовёт подмогу.
 	var half: float = BOSS_BAR.position.x + full * float(_boss.stats.rage_below_hp)
 	draw_line(Vector2(half, BOSS_BAR.position.y - 3), Vector2(half, BOSS_BAR.end.y + 3), GOLD, 3)
 	_text(BOSS_BAR.position + Vector2(0, 15), 90, _boss.stats.name, 15, TEXT)
 
 
-func _text(at: Vector2, width: float, line: String, font_size: int, color: Color, outline := 5) -> void:
-	var font := ThemeDB.fallback_font
+func _text(at: Vector2, width: float, line: String, font_size: int, color: Color, outline := 5, font: Font = ThemeDB.fallback_font) -> void:
 	draw_string_outline(font, at, line, HORIZONTAL_ALIGNMENT_CENTER, width, font_size, outline, Color(INK, color.a))
 	draw_string(font, at, line, HORIZONTAL_ALIGNMENT_CENTER, width, font_size, color)
 

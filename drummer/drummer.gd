@@ -10,7 +10,8 @@ signal phase_changed(id: String)
 const EFFECTS_PATH := "res://drummer/data/beat_effects.json"
 const GOLD := Color("f2b84b")
 const DARK := Color("160b12")
-const RIM := Color("7a2233")
+const FEET := Vector2(0, -24)  ## Где стоит герой, барабаны перед ним.
+const UNIT := 50.0  ## Точек на единицу модели.
 const HEAD := Color("f3dcb4")
 const SHAKE_PIXELS := 15.0
 const WORD_SHAKE := 0.45  ## «Тун» трясёт слабее, чем «дун».
@@ -25,7 +26,6 @@ var buffed := false
 var shake_scale: float = effects.shake  ## Сила тряски, Max выбрал 155%.
 
 var _color := GOLD
-var _look: Dictionary
 var _last_beat := 0.0
 var _phase := -1
 var _shake := 0.0
@@ -36,7 +36,6 @@ var _rings: Array[Dictionary] = []
 
 
 func _ready() -> void:
-	_look = Data.heroes.main_hero  # Не раньше: до _ready числа ещё могут быть не загружены.
 	add_child(clock)
 	clock.setup(chart)
 	if beat_bar != null:
@@ -151,6 +150,7 @@ func _say(word: String, power: float) -> void:
 	var label := Label.new()
 	label.text = word
 	var final := word == "ДУН!"
+	label.add_theme_font_override("font", Art.TITLE)
 	label.add_theme_font_size_override("font_size", 78 if final else 44)
 	label.add_theme_color_override("font_color", GOLD if final else HEAD)
 	label.add_theme_color_override("font_outline_color", DARK)
@@ -189,47 +189,22 @@ func _draw() -> void:
 			var part: float = ring.age / ring.life
 			var wide: float = ring.size * (1 - pow(1 - part, 3))
 			draw_set_transform(Vector2(0, 30), 0, Vector2(1, 0.62))
-			draw_arc(Vector2.ZERO, wide, 0, TAU, 72, Color(_color, 0.85 * (1 - part)), ring.width * (1 - part) + 1, true)
-	draw_set_transform(Vector2(0, 46), 0, Vector2(1, 0.42))
-	if buffed:
-		draw_circle(Vector2.ZERO, 124 + 12 * _bounce, Color(_color, 0.22 + 0.2 * _bounce))
-	draw_circle(Vector2(0, 26), 100, RIM.darkened(0.6))
-	draw_circle(Vector2.ZERO, 100, RIM)
-	draw_circle(Vector2.ZERO, 88, RIM.darkened(0.4))
-	draw_arc(Vector2.ZERO, 94, 0, TAU, 64, _color if buffed else Color(GOLD, 0.5), 4, true)
+			SquadEffect.ring(self, wide, ring.width * 5 * (1 - part) + 2, Color(_color, 1 - part))
 	draw_set_transform(Vector2.ZERO)
-
-	var crouch := Vector2(0, 6 * _bounce)
-	if buffed:
-		draw_circle(Vector2(0, -36) + crouch, 48 + 6 * _bounce, Color(_color, 0.25))
-	Figure.draw(self, _look, Vector2(0, -34), 32, RIM, crouch, _bounce * 0.35)
+	# Сцена нарисована на самом поле, здесь её свет, герой и барабаны.
+	var hot := _bounce * (1.0 if buffed else 0.5)
+	Art.dot(self, Art.Dot.GLOW, Vector2(0, 6), Vector2(330 + 60 * hot, 230 + 40 * hot), Color(_color, 0.45 + 0.45 * hot) if buffed else Color("ff5a3a", 0.18 + 0.3 * hot))
+	Art.shadow(self, Vector2(0, 0), 78)
+	var light := Color.WHITE.lerp(Color(1.35, 1.2, 1.0), hot)
+	Art.hero(self, FEET + Vector2(0, 3 * _bounce), UNIT, 1 - _raise("left"), 1 - _raise("right"), light)
 	for side: String in ["left", "right"]:
-		_draw_drum(side)
+		if _glow[side] > 0:
+			var skin := FEET + Vector2(-0.95 if side == "left" else 0.95, -0.6) * UNIT
+			Art.dot(self, Art.Dot.GLOW, skin, Vector2(130, 84) * (0.7 + 0.5 * _glow[side]), Color(1, 0.75, 0.3, 0.9 * _glow[side]))
+			Art.dot(self, Art.Dot.STAR, skin, Vector2(110, 90) * _glow[side], Color(1, 1, 0.9, _glow[side]))
 
 
-func _draw_drum(side: String) -> void:
-	var way := -1.0 if side == "left" else 1.0
-	var glow: float = _glow[side]
-	var top := Vector2(46 * way, 14 + 5 * glow)
-	var wide := 33 + 4 * glow
-	var body := PackedVector2Array([top + Vector2(-wide, 0), top + Vector2(-wide * 1.12, 22), top + Vector2(-wide * 0.86, 46), top + Vector2(wide * 0.86, 46), top + Vector2(wide * 1.12, 22), top + Vector2(wide, 0)])
-	draw_colored_polygon(body, Color("8f2231").lerp(GOLD, glow * 0.35))
-	draw_polyline(body, DARK, 2.5, true)
-	draw_set_transform(top, 0, Vector2(1, 0.36))
-	draw_circle(Vector2.ZERO, wide + 3, GOLD)
-	draw_circle(Vector2.ZERO, wide - 1, HEAD.lerp(Color.WHITE, glow))
-	if glow > 0:
-		draw_circle(Vector2.ZERO, wide * (1 - glow * 0.5), Color(Color("ff6a3d"), glow * 0.7))
-	draw_set_transform(Vector2.ZERO)
-
+## Три положения палочки: на коже, на полпути, над головой.
+func _raise(side: String) -> float:
 	var lift := _lift(side)
-	var shoulder := Vector2(24 * way, -30 + 6 * _bounce)
-	var hand := Vector2(44 * way, -14).lerp(Vector2(60 * way, -66), lift)
-	var tip := top.lerp(Vector2(36 * way, -112), lift)
-	draw_line(shoulder, hand, DARK, 13, true)
-	draw_line(shoulder, hand, Color.html(_look.color).darkened(0.2), 8, true)
-	draw_line(hand, tip, DARK, 9, true)
-	draw_line(hand, tip, Color("d9a066"), 5, true)
-	draw_circle(tip, 7, DARK)
-	draw_circle(tip, 5, GOLD if buffed else HEAD)
-	draw_circle(hand, 7, Color.html(_look.color))
+	return 0.0 if lift < 0.12 else (0.5 if lift < 0.5 else 1.0)

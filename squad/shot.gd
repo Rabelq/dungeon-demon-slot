@@ -39,17 +39,21 @@ func _physics_process(delta: float) -> void:
 		queue_free()
 
 
+## След: светящаяся пыль цвета вещества.
+func _process(_delta: float) -> void:
+	var arena: Arena = get_parent().get_parent()
+	Fx.of(arena).puff(Art.Dot.GLOW, position, 1, Color(_color, 0.8), 20 if _kind == "orb" else 13, 12, 0.24, true)
+
+
 func _draw() -> void:
 	match _kind:
 		"card":
-			draw_rect(Rect2(-7, -10, 14, 20), Color("160b12"))
-			draw_rect(Rect2(-6, -9, 12, 18), Color("f6f0e4"))
-			draw_circle(Vector2.ZERO, 4, _color)
+			Art.dot(self, Art.Dot.GLOW, Vector2.ZERO, Vector2.ONE * 46, Color(_color, 0.8))
+			draw_texture_rect_region(Art.SHOTS, Rect2(-15, -15, 30, 30), Rect2(128, 0, 128, 128))
 		"orb":
-			draw_circle(Vector2(-8, 0), 5, Color(_color, 0.4))
-			draw_circle(Vector2.ZERO, 8, _color)
-			draw_circle(Vector2(2, -2), 3, Color("fff6dd"))
+			Art.dot(self, Art.Dot.GLOW, Vector2.ZERO, Vector2.ONE * 58, _color)
+			Art.dot(self, Art.Dot.SWIRL, Vector2.ZERO, Vector2.ONE * 30, _color.lightened(0.5))
+			Art.dot(self, Art.Dot.GLOW, Vector2.ZERO, Vector2.ONE * 24, Color.WHITE)
 		_:
-			draw_line(Vector2(-26, 0), Vector2(-4, 0), Color(_color, 0.35), 7, true)
-			draw_line(Vector2(-16, 0), Vector2(4, 0), Color("fff6dd"), 2.5, true)
-			draw_colored_polygon([Vector2(10, 0), Vector2(1, -5), Vector2(1, 5)], _color)
+			Art.dot(self, Art.Dot.GLOW, Vector2(6, 0), Vector2(52, 26), Color(_color, 0.9))
+			draw_texture_rect_region(Art.SHOTS, Rect2(-20, -20, 40, 40), Rect2(0, 0, 128, 128))
