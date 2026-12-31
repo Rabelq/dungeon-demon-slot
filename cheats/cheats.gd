@@ -13,6 +13,7 @@ var warrior := OptionButton.new()
 var element := OptionButton.new()
 var boost := OptionButton.new()
 var wave := OptionButton.new()
+var recipe := OptionButton.new()
 var buttons := {}  ## Кнопки по надписи "строка: кнопка", для тестов.
 
 var _rows := VBoxContainer.new()
@@ -43,6 +44,7 @@ func _ready() -> void:
 			_add_counter(counter)
 	_add_atlas()
 	_add_upgrades()
+	_add_recipes()
 	_add_warriors()
 	_add_beat()
 	_add_waves()
@@ -121,6 +123,26 @@ func _set_upgrades(owned: bool) -> void:
 		for upgrade: Dictionary in Data.slot.upgrades:
 			GameState.upgrades.append(upgrade.id)
 	Events.state_changed.emit()
+
+
+func _add_recipes() -> void:
+	var row := _row("Крафт")
+	for one: Dictionary in Crafting.recipes():
+		_option(recipe, Data.items.items[one.id].name, one.id)
+	row.add_child(recipe)
+	_add(row, "Крафт", "Дать вещи", _give_parts)
+	_add(row, "Крафт", "Все рецепты", func() -> void:
+		for one: Dictionary in Crafting.recipes():
+			Crafting.learn(one.id))
+	_add(row, "Крафт", "Забыть", func() -> void:
+		GameState.recipes.clear()
+		Events.state_changed.emit())
+
+
+## Всё, что нужно для выбранного рецепта, сразу в стеш.
+func _give_parts() -> void:
+	for part: Array in Crafting.recipe(recipe.get_selected_metadata()).parts:
+		Items.give(Items.create(part[0], part[1]))
 
 
 func _add_warriors() -> void:

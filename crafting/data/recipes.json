@@ -1,0 +1,21 @@
+{
+  "slots": 3,
+  "merge": { "common": "rare", "rare": "epic" },
+  "enchant": { "rarity": "epic", "price": 30 },
+  "_о_шансах": "Доля от 1 за одного убитого, на карте около 280 врагов. 0.0002 это один рецепт на 5000 врагов. Растёт от удачи и тира карты так же, как шанс вещей.",
+  "drops": { "legendary": 0.0002, "demonic": 0.00004 },
+  "recipes": [
+    { "id": "root_sticks", "hint": "Дерево, шкура и рога",
+      "parts": [["oak_sticks", "epic"], ["skin_drums", "epic"], ["goat_mask", "epic"]] },
+    { "id": "croupier_tails", "hint": "Дилер, шут и позолота",
+      "parts": [["dealer_vest", "epic"], ["joker_mask", "epic"], ["gold_cape", "epic"]] },
+    { "id": "lucky_skull", "hint": "Шут, кость и медь",
+      "parts": [["joker_mask", "epic"], ["bone_sticks", "epic"], ["copper_drums", "epic"]] },
+    { "id": "baphomet_sticks", "hint": "Корни, рога и чугун",
+      "parts": [["root_sticks", "legendary"], ["goat_mask", "epic"], ["iron_mallets", "epic"]] },
+    { "id": "drowned_drums", "hint": "Фрак на дне, медь и бочка",
+      "parts": [["croupier_tails", "legendary"], ["copper_drums", "epic"], ["barrel_drums", "epic"]] },
+    { "id": "storm_mask", "hint": "Череп, клюв и быстрые кости",
+      "parts": [["lucky_skull", "legendary"], ["beak_mask", "epic"], ["bone_sticks", "epic"]] }
+  ]
+}

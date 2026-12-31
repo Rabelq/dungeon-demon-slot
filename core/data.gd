@@ -10,6 +10,7 @@ var slot: Dictionary
 var hideout: Dictionary
 var atlas: Dictionary
 var items: Dictionary  ## Вещи барабанщика, правила в items/items.gd.
+var recipes: Dictionary  ## Рецепты и крафт, правила в crafting/crafting.gd.
 
 var _first_map_level := 0
 
@@ -24,6 +25,7 @@ func _ready() -> void:
 	hideout = _load("res://hideout/data/hideout.json")
 	atlas = _load("res://hideout/data/atlas.json")
 	items = _load("res://items/data/items.json")
+	recipes = _load("res://crafting/data/recipes.json")
 	_add_map_levels()
 
 

@@ -24,6 +24,7 @@ var map_mods: Dictionary = {}  ## Намазанные карты: { карта:
 var stash: Array[Dictionary] = []
 var bag: Array[Dictionary] = []
 var worn: Dictionary = {}
+var recipes: Array[String] = []  ## Изученные рецепты, менять через Crafting.
 
 # Меняет только отряд. Сначала места на поле, затем ячейки внизу. Пустое место: {}.
 # Воин: { warrior, substance, tier, worth }, правила в squad/units.gd.
@@ -55,6 +56,7 @@ func reset_progress() -> void:
 	tar = 0
 	map_mods.clear()
 	Items.clear()
+	recipes.clear()
 	Events.state_changed.emit()
 
 

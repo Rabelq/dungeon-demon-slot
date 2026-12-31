@@ -19,6 +19,8 @@ func _ready() -> void:
 		_test_atlas()
 		_test_tar()
 		_test_save()
+		_test_crafting()
+		_test_craft_windows()
 	if only in ["", "td"]:
 		await _test_board()
 		await _test_slot()
@@ -196,6 +198,104 @@ func _test_save() -> void:
 	check(GameState.gold == 5 and GameState.upgrades.is_empty() and GameState.maps_done.is_empty() and Atlas.mods("vip").is_empty(), "то, чего в игре больше нет, пропускается")
 	DirAccess.remove_absolute(path)
 	SaveFile.read(path)
+	_reset_progress()
+
+
+func _put_items(items: Array) -> Array:
+	var places := []
+	for i in items.size():
+		Items.put(["stash", i], Items.create(items[i][0], items[i][1]))
+		places.append(["stash", i])
+	return places
+
+
+func _test_crafting() -> void:
+	print("Крафт и рецепты")
+	GameState.phase = GameState.Phase.HIDEOUT
+	_reset_progress()
+	var whole := true
+	var seen := {}
+	for one: Dictionary in Crafting.recipes():
+		whole = whole and Items.is_named(one.id) and one.parts.size() == int(Data.recipes.slots)
+		var parts := []
+		for part: Array in one.parts:
+			whole = whole and Data.items.items.has(part[0]) and Data.items.rarities.has(part[1])
+			parts.append(Items.create(part[0], part[1]))
+			whole = whole and parts[-1].rarity == part[1]
+		whole = whole and Crafting.recipe_for(parts).id == one.id and Crafting.merged_rarity(parts) == ""
+		seen[one.id] = true
+	var named := Items.named_bases("legendary") + Items.named_bases("demonic")
+	check(whole and named.all(func(id: String) -> bool: return seen.has(id)), "у каждой легендарной и демонической вещи есть свой рецепт")
+
+	var made := Crafting.craft(_put_items([["oak_sticks", "common"], ["oak_sticks", "common"], ["oak_sticks", "common"]]))
+	check(made.result == Crafting.Result.MERGED and made.item.base == "oak_sticks" and made.item.rarity == "rare" and made.item.buffs.size() == 1, "три обычные вещи сливаются в редкую")
+	check(Items.at(["stash", 0]) == made.item and Items.at(["stash", 1]).is_empty() and Items.at(["stash", 2]).is_empty(), "новая вещь в стеше, старых нет")
+	made = Crafting.craft(_put_items([["oak_sticks", "rare"], ["bone_sticks", "rare"], ["iron_mallets", "rare"]]))
+	check(made.item.rarity == "epic" and Items.slot(made.item) == "sticks" and made.item.buffs.size() == 2, "три редкие дают эпическую того же слота")
+
+	made = Crafting.craft(_put_items([["goat_mask", "epic"], ["oak_sticks", "epic"], ["skin_drums", "epic"]]))
+	check(made.result == Crafting.Result.MADE and made.item.base == "root_sticks" and made.learned and Crafting.is_known("root_sticks"), "угаданный рецепт даёт вещь и изучается")
+	made = Crafting.craft(_put_items([["oak_sticks", "epic"], ["skin_drums", "epic"], ["goat_mask", "epic"]]))
+	check(made.result == Crafting.Result.MADE and not made.learned and GameState.recipes.size() == 1, "второй раз тот же рецепт просто работает")
+	made = Crafting.craft(_put_items([["oak_sticks", "epic"], ["oak_sticks", "epic"], ["goat_mask", "epic"]]))
+	check(made.result == Crafting.Result.BURNED and range(3).all(func(i: int) -> bool: return Items.at(["stash", i]).is_empty()), "без рецепта вещи сгорают")
+	var places := _put_items([["oak_sticks", "epic"], ["oak_sticks", "rare"], ["oak_sticks", "rare"]])
+	check(not Crafting.can_craft(places.slice(0, 2)) and not Crafting.can_craft([places[0], places[0], places[1]]) and not Crafting.can_craft([places[0], places[1], ["stash", 9]]), "нужны три разные вещи")
+
+	GameState.gold = Crafting.enchant_price()
+	var before: Dictionary = Items.at(places[0]).duplicate(true)
+	check(not Crafting.enchant(places[1]) and GameState.gold == Crafting.enchant_price(), "редкую вещь не перезачаровать")
+	check(Crafting.enchant(places[0]) and GameState.gold == 0 and Items.at(places[0]).buffs != before.buffs and Items.at(places[0]).buffs.size() == 2 and Items.at(places[0]).base == before.base, "у эпической меняются оба бафа за золото")
+	check(not Crafting.enchant(places[0]), "без золота не перезачаровать")
+
+	var path := "user://test_recipes.json"
+	SaveFile.write(path)
+	_reset_progress()
+	SaveFile.read(path)
+	check(GameState.recipes == (["root_sticks"] as Array[String]), "изученные рецепты сохраняются")
+	DirAccess.remove_absolute(path)
+	_reset_progress()
+
+	var chances: Dictionary = Data.recipes.drops.duplicate()
+	Data.recipes.drops.demonic = 0.0
+	Data.recipes.drops.legendary = 1.0
+	var drops := RecipeDrops.new()
+	add_child(drops)
+	GameState.phase = GameState.Phase.BATTLE
+	for i in 5:
+		Events.enemy_died.emit("orc", 0, 0)
+	check(GameState.recipes.size() == 3 and drops.note.visible, "рецепты падают с врагов, одинаковые не повторяются")
+	check(chances.demonic < chances.legendary and chances.legendary <= 0.001, "шанс рецепта очень маленький")
+	drops.free()
+	Data.recipes.drops = chances
+	GameState.phase = GameState.Phase.HIDEOUT
+	_reset_progress()
+
+
+func _test_craft_windows() -> void:
+	print("Окна крафтера и рецептов")
+	GameState.gold = 100
+	_put_items([["oak_sticks", "epic"], ["skin_drums", "epic"], ["goat_mask", "epic"], ["oak_sticks", "epic"]])
+	var window: CrafterWindow = load("res://crafting/crafter_window.tscn").instantiate()
+	add_child(window)
+	window.open()
+	window.cells[0].pressed.emit()
+	check(window.forge == [["stash", 0]] and window.craft_button.disabled and not window.enchant_button.disabled, "одну эпическую можно только перезачаровать")
+	window.enchant_button.pressed.emit()
+	check(GameState.gold == 100 - Crafting.enchant_price(), "кнопка перезачаровала")
+	for i in [1, 2, 3]:
+		window.cells[i].pressed.emit()
+	check(window.forge.size() == 3, "в горн входит три вещи")
+	window.craft_button.pressed.emit()
+	check(not Items.at(["stash", 2]).is_empty() and window.outcome.text.contains("сгорят"), "крафт вслепую сначала переспрашивает")
+	window.craft_button.pressed.emit()
+	check(Items.at(["stash", 0]).get("base", "") == "root_sticks" and Items.at(["stash", 1]).is_empty(), "со второго нажатия вещь готова")
+	var book: RecipesWindow = load("res://crafting/recipes_window.tscn").instantiate()
+	add_child(book)
+	book.open()
+	check(book.cards.get_child_count() == Crafting.recipes().size() and book._progress.text.contains("1 из"), "в книге видно изученные и неизученные рецепты")
+	window.free()
+	book.free()
 	_reset_progress()
 
 
@@ -672,4 +772,5 @@ func _reset_progress() -> void:
 	GameState.tar = 0
 	GameState.map_mods.clear()
 	Items.clear()
+	GameState.recipes.clear()
 	Atlas.refresh_levels()

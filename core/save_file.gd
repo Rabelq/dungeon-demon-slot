@@ -1,6 +1,6 @@
 class_name SaveFile
 extends Node
-## Сохраняет то, что копится между картами: золото, улучшения, атлас, дёготь, вещи.
+## Сохраняет то, что копится между картами: золото, улучшения, атлас, дёготь, вещи, рецепты.
 
 const PATH := "user://save.json"
 const DELAY := 0.5  ## Секунд между записями, чтобы не писать файл на каждого убитого врага.
@@ -35,7 +35,7 @@ static func write(path: String) -> void:
 	file.store_string(JSON.stringify({
 		"gold": GameState.gold, "upgrades": GameState.upgrades, "maps_done": GameState.maps_done,
 		"tar": GameState.tar, "map_mods": GameState.map_mods,
-		"items": Items.to_save(),
+		"items": Items.to_save(), "recipes": GameState.recipes,
 	}))
 
 
@@ -56,6 +56,7 @@ static func read(path: String) -> void:
 	for id: String in _known(smeared.keys(), Data.atlas.maps):
 		GameState.map_mods[id] = _known(smeared[id], Data.atlas.mods)
 	Items.from_save(saved.get("items", {}))
+	GameState.recipes.assign(_known(saved.get("recipes", []), Data.recipes.recipes))
 
 
 static func _known(ids: Array, items: Array) -> Array:

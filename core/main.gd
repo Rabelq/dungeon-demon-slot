@@ -31,6 +31,7 @@ func _ready() -> void:
 	Events.map_entered.connect(_new_run)
 	Events.state_changed.connect(_refresh)
 	Events.run_ended.connect(_show_result)
+	add_child(RecipeDrops.new())
 	if ResourceLoader.exists(CHEATS):
 		add_child(load(CHEATS).new())
 	GameState.enter_hideout()
