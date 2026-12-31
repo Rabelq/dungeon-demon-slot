@@ -296,6 +296,14 @@ func _test_craft_windows() -> void:
 	check(book.cards.get_child_count() == Crafting.recipes().size() and book._progress.text.contains("1 из"), "в книге видно изученные и неизученные рецепты")
 	window.free()
 	book.free()
+	var main: Node = load("res://core/main.tscn").instantiate()
+	add_child(main)
+	for spot: HideoutSpot in main.hideout.spots:
+		if spot.id in ["crafter", "recipes"]:
+			main.hideout.open(spot)
+			check(main.hideout.find_children("*", "ColorRect", true, false).any(func(shown: Control) -> bool: return shown is CraftFrame and shown.visible), "в хайдауте открывается окно: " + spot.info.title)
+			main.hideout.close_windows()
+	main.free()
 	_reset_progress()
 
 
@@ -582,8 +590,11 @@ func _test_hideout() -> void:
 			continue
 		hideout.go_to(spot)
 		await _walk(hideout)
-		check(hideout.window.visible and hideout.get_node("%WindowTitle").text == spot.info.title, "герой дошёл, открылось окно: " + spot.info.title)
-		hideout.window.hide()
+		# У места бывает своё окно (ключ window), тогда общее закрыто.
+		var own: Control = hideout._panels.get(spot.id)
+		var opened: bool = own.visible if own != null else hideout.window.visible and hideout.get_node("%WindowTitle").text == spot.info.title
+		check(opened, "герой дошёл, открылось окно: " + spot.info.title)
+		hideout.close_windows()
 
 	await _click(hideout.spots[1].position + Vector2(0, -20))
 	await _walk(hideout)
