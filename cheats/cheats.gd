@@ -1,6 +1,6 @@
 class_name Cheats
 extends CanvasLayer
-## Твикер для проверки игры: золото, крутки, герои, усиления, волна. Открывается кнопкой или клавишей T.
+## Твикер для проверки игры: золото, монеты, воины, баф под бит, волна. Открывается кнопкой или клавишей T.
 ## Игра о нём не знает: Main подключает этот файл, только если он есть. Как убрать из релиза, написано в CLAUDE.md.
 ## Новая валюта: строка в data/cheats.json с именем поля GameState. Если такого поля нет, строка не видна.
 
@@ -9,9 +9,9 @@ const KEY := KEY_T
 const SWEEP := 1e9
 
 var panel := PanelContainer.new()
-var hero_id := OptionButton.new()
-var hero_stars := OptionButton.new()
-var hero_rarity := OptionButton.new()
+var warrior := OptionButton.new()
+var element := OptionButton.new()
+var boost := OptionButton.new()
 var wave := OptionButton.new()
 var buttons := {}  ## Кнопки по надписи "строка: кнопка", для тестов.
 
@@ -43,11 +43,11 @@ func _ready() -> void:
 			_add_counter(counter)
 	_add_atlas()
 	_add_upgrades()
-	_add_heroes()
-	_add_boosts()
+	_add_warriors()
+	_add_beat()
 	_add_waves()
 	var note := Label.new()
-	note.text = "Крутки, герои, усиления и волны работают только на карте."
+	note.text = "Монеты, воины, баф и волны работают только на карте."
 	note.add_theme_font_size_override("font_size", 13)
 	_rows.add_child(note)
 	Events.state_changed.connect(_refresh)
@@ -65,7 +65,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 ## Враги выходят группами, поэтому «Победить волну» добивает их, пока волна не кончится.
 func _physics_process(_delta: float) -> void:
 	if _sweeping:
-		for enemy: Fighter in get_tree().get_nodes_in_group("enemies"):
+		for enemy: Monster in get_tree().get_nodes_in_group("enemies"):
 			enemy.take_damage(SWEEP)
 
 
@@ -123,29 +123,30 @@ func _set_upgrades(owned: bool) -> void:
 	Events.state_changed.emit()
 
 
-func _add_heroes() -> void:
-	var row := _row("Герой")
-	for id: String in Data.heroes.heroes:
-		_option(hero_id, Data.hero(id).name, id)
-	for stars in range(1, int(Data.heroes.scaling.max_stars) + 1):
-		_option(hero_stars, "Звёзд: %d" % stars, stars)
-	for rarity: String in Data.slot.rarity:
-		_option(hero_rarity, Data.slot.rarity[rarity].name, rarity)
-	for list: OptionButton in [hero_id, hero_stars, hero_rarity]:
+func _add_warriors() -> void:
+	var row := _row("Воин")
+	for id: String in Data.heroes.warriors:
+		_option(warrior, Data.warrior(id).name, id)
+	for id: String in Data.elements.elements:
+		_option(element, Data.element(id).name, id)
+	for id: String in Data.elements.boosts:
+		_option(boost, "+ " + Data.element(id).name, id)
+	for list: OptionButton in [warrior, element, boost]:
 		row.add_child(list)
-	_only_map.append(_add(row, "Герой", "Дать", _give_heroes.bind(1)))
-	_only_map.append(_add(row, "Герой", "×3", _give_heroes.bind(3)))
+	_only_map.append(_add(row, "Воин", "Дать", _give_warriors.bind(1)))
+	_only_map.append(_add(row, "Воин", "×3", _give_warriors.bind(3)))
 
 
-func _give_heroes(count: int) -> void:
+func _give_warriors(count: int) -> void:
 	for i in count:
-		Events.hero_rolled.emit(hero_id.get_selected_metadata(), hero_stars.get_selected_metadata(), hero_rarity.get_selected_metadata())
+		Events.unit_rolled.emit(warrior.get_selected_metadata(), element.get_selected_metadata(), boost.get_selected_metadata())
 
 
-func _add_boosts() -> void:
-	var row := _row("Усиление")
-	for id: String in Data.boosts.boosts:
-		_only_map.append(_add(row, "Усиление", Data.boost(id).name, Events.boost_rolled.emit.bind(id)))
+func _add_beat() -> void:
+	var row := _row("Баф героя")
+	_only_map.append(_add(row, "Баф героя", "Тудун на 3 секунды", func() -> void:
+		Events.beat_buff_started.emit(0.6, 3.0)
+		get_tree().create_timer(3.0).timeout.connect(func() -> void: Events.beat_buff_ended.emit())))
 
 
 func _add_waves() -> void:

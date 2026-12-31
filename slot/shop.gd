@@ -10,12 +10,6 @@ var _buy_sound := AudioStreamPlayer.new()
 func _ready() -> void:
 	_buy_sound.stream = load("res://slot/sounds/buy.wav")
 	add_child(_buy_sound)
-	var caption := Label.new()
-	caption.text = "Набор символов сейчас"
-	caption.add_theme_font_size_override("font_size", 13)
-	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	add_child(caption)
-	add_child(SymbolPool.new())
 	for upgrade: Dictionary in Data.slot.upgrades:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 12)
@@ -50,29 +44,26 @@ func _refresh() -> void:
 		_buttons[id].disabled = owned or GameState.gold < price
 
 
-## Что изменится: символ на символ, лишняя крутка или шансы рамки до и после.
+## Лишняя крутка, совпавшие стихии, закреплённый барабан или монеты.
 func _draw_icon(icon: Control, upgrade: Dictionary) -> void:
 	icon.draw_rect(Rect2(Vector2.ZERO, ICON), SymbolArt.DARK)
 	var middle := ICON / 2
+	var note := "+%d%%" % roundi(upgrade.value * 100)
 	match upgrade.type:
-		"swap":
-			SymbolArt.draw(icon, upgrade.from, Vector2(26, middle.y), 14)
-			SymbolArt.draw(icon, upgrade.to, Vector2(ICON.x - 26, middle.y), 14)
-			icon.draw_line(middle - Vector2(9, 0), middle + Vector2(5, 0), SymbolArt.GOLD, 3)
-			icon.draw_colored_polygon([middle + Vector2(3, -7), middle + Vector2(12, 0), middle + Vector2(3, 7)], SymbolArt.GOLD)
+		"clean":
+			SymbolArt.draw(icon, "fire", Vector2(24, middle.y), 12)
+			SymbolArt.draw(icon, "+ice", Vector2(52, middle.y), 12)
+			note = "−%d%%" % roundi(upgrade.value * 100)
 		"spins":
 			icon.draw_arc(Vector2(34, middle.y), 14, -0.6, 4.4, 24, SymbolArt.GOLD, 4, true)
 			icon.draw_colored_polygon([Vector2(38, middle.y - 18), Vector2(52, middle.y - 9), Vector2(39, middle.y - 2)], SymbolArt.GOLD)
-			icon.draw_string(get_theme_default_font(), Vector2(62, middle.y + 9), "+%d" % upgrade.value, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, SymbolArt.CREAM)
-		"frame":
-			_draw_chances(icon, Data.slot.frame, 12)
-			_draw_chances(icon, upgrade.value, 32)
-
-
-func _draw_chances(icon: Control, weights: Dictionary, top: float) -> void:
-	var total: float = weights.values().reduce(func(sum: float, x: float) -> float: return sum + x, 0.0)
-	var left := 9.0
-	for rarity: String in weights:
-		var width: float = (ICON.x - 18) * weights[rarity] / total
-		icon.draw_rect(Rect2(left, top, width - 1, 11), Data.rarity_color(rarity))
-		left += width
+			note = "+%d" % upgrade.value
+		"hold":
+			icon.draw_rect(Rect2(18, middle.y - 18, 34, 36), Color("7fd0ff"), false, 4)
+			SymbolArt.draw(icon, "archer", Vector2(35, middle.y), 11)
+			note = "×%.1f" % upgrade.value
+		"coins":
+			for i in 3:
+				icon.draw_circle(Vector2(22 + i * 13, middle.y + 7 - i * 7), 10, SymbolArt.GOLD.darkened(0.4))
+				icon.draw_circle(Vector2(22 + i * 13, middle.y + 7 - i * 7), 8, SymbolArt.GOLD)
+	icon.draw_string(get_theme_default_font(), Vector2(70, middle.y + 6), note, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, SymbolArt.CREAM)

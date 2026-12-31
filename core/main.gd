@@ -20,6 +20,11 @@ func _ready() -> void:
 	%VersionLabel.text = "v" + str(ProjectSettings.get_setting("application/config/version"))
 	start_button.pressed.connect(GameState.start_wave)
 	speed_button.toggled.connect(func(_fast: bool) -> void: _refresh())
+	var drummer: Drummer = $Map/Squad.hero.drummer
+	drummer.beat_bar = %BeatBar
+	%BeatBar.chart = drummer.chart
+	%MusicPanel.add_child(BeatSettings.new(drummer))
+	%MusicButton.toggled.connect(func(open: bool) -> void: %MusicPanel.visible = open)
 	%RestartButton.pressed.connect(func() -> void: _new_run(GameState.difficulty))
 	%ToHideoutButton.pressed.connect(GameState.enter_hideout)
 	%LeaveButton.pressed.connect(GameState.enter_hideout)
@@ -45,9 +50,8 @@ func _refresh() -> void:
 	speed_button.text = "Скорость ×2" if speed_button.button_pressed else "Скорость ×1"
 	wave_label.text = "Волна %d из %d   %s" % [GameState.wave, GameState.last_wave(), Data.waves.difficulties[GameState.difficulty].name]
 	gold_label.text = "Золото: %d" % GameState.gold
-	start_button.visible = GameState.phase == GameState.Phase.PREP
-	start_button.disabled = GameState.slot_busy
-	start_button.text = "Начать волну %d" % GameState.wave
+	start_button.disabled = GameState.phase != GameState.Phase.PREP
+	start_button.text = "Волна %d" % GameState.wave if start_button.disabled else "Начать\nволну %d" % GameState.wave
 
 
 func _show_result(victory: bool) -> void:

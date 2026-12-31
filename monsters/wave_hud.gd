@@ -2,15 +2,14 @@ class_name WaveHud
 extends Node2D
 ## Надписи поверх поля: кто придёт следующим, объявление волны и здоровье босса.
 
-const PREVIEW := Rect2(588, 70, 244, 0)
-const ROW := 62.0
-const BOSS_BAR := Rect2(176, 22, 520, 18)
+const PREVIEW := Rect2(286, 440, 300, 44)
+const BOSS_BAR := Rect2(176, 464, 520, 16)
 const TITLE_TIME := 1.8
 const INK := Color("160b12")
 const TEXT := Color("f6e6c8")
 const GOLD := Color("f2b84b")
 
-var _boss: Fighter
+var _boss: Monster
 var _boss_trail := 1.0  ## Светлый след показывает, сколько здоровья только что снято.
 var _title := ""
 var _title_left := 0.0
@@ -29,7 +28,7 @@ func announce(wave: int) -> void:
 	_title_left = TITLE_TIME
 
 
-func track_boss(boss: Fighter) -> void:
+func track_boss(boss: Monster) -> void:
 	_boss = boss
 	_boss_trail = 1.0
 
@@ -47,7 +46,7 @@ func _draw() -> void:
 	elif GameState.phase == GameState.Phase.BATTLE:
 		if _title_left > 0:
 			var alpha := minf(_title_left * 2, 1)
-			_text(Vector2(0, Arena.SIZE.y * 0.3), Arena.SIZE.x, _title, 46, Color(GOLD, alpha), 12)
+			_text(Vector2(0, Arena.VIEW.y * 0.36), Arena.VIEW.x, _title, 46, Color(GOLD, alpha), 12)
 		if _has_boss():
 			_draw_boss_bar()
 
@@ -66,18 +65,15 @@ func _groups(wave: int) -> Array[Dictionary]:
 
 func _draw_preview() -> void:
 	var groups := _groups(GameState.wave)
-	var box := PREVIEW
-	box.size.y = 40 + ROW * 1.35 * groups.size()
-	draw_rect(box, Color(INK, 0.82))
-	draw_rect(box, Color(GOLD, 0.6), false, 2)
-	_text(box.position + Vector2(0, 25), box.size.x, "Идут на вас", 15, GOLD)
+	draw_rect(PREVIEW, Color(INK, 0.7))
+	draw_rect(PREVIEW, Color(GOLD, 0.5), false, 1.5)
+	var font := ThemeDB.fallback_font
+	draw_string(font, PREVIEW.position + Vector2(8, 28), "Идут", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, GOLD)
+	var step := (PREVIEW.size.x - 50) / groups.size()
 	for i in groups.size():
-		var group := groups[i]
-		var top := box.position + Vector2(0, 40 + ROW * 1.35 * i)
-		MonsterArt.draw(self, group.id, top + Vector2(46, 34), 22 if group.stats.get("boss", false) else 19, MonsterArt.Pose.new())
-		var font := ThemeDB.fallback_font
-		draw_string(font, top + Vector2(84, 20), "%s ×%d" % [group.stats.name, group.count], HORIZONTAL_ALIGNMENT_LEFT, -1, 17, TEXT)
-		draw_multiline_string(font, top + Vector2(84, 38), group.stats.about, HORIZONTAL_ALIGNMENT_LEFT, box.size.x - 92, 12, 3, Color(TEXT, 0.75))
+		var at := PREVIEW.position + Vector2(66 + step * i, 24)
+		MonsterArt.draw(self, groups[i].id, at, 14, MonsterArt.Pose.new())
+		draw_string(font, at + Vector2(22, 6), "×%d" % groups[i].count, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, TEXT)
 
 
 func _draw_boss_bar() -> void:
@@ -85,8 +81,8 @@ func _draw_boss_bar() -> void:
 	var full := BOSS_BAR.size.x
 	draw_rect(Rect2(BOSS_BAR.position, Vector2(full * _boss_trail, BOSS_BAR.size.y)), Color("f6c9a0"))
 	draw_rect(Rect2(BOSS_BAR.position, Vector2(full * _boss.hp / _boss.max_hp, BOSS_BAR.size.y)), Color("d8202c"))
-	# Черта на половине: здесь босс ускорится и позовёт жуков.
-	var half: float = BOSS_BAR.position.x + full * _boss.stats.rage_below_hp
+	# Черта на половине: здесь босс ускорится и позовёт подмогу.
+	var half: float = BOSS_BAR.position.x + full * float(_boss.stats.rage_below_hp)
 	draw_line(Vector2(half, BOSS_BAR.position.y - 3), Vector2(half, BOSS_BAR.end.y + 3), GOLD, 3)
 	_text(BOSS_BAR.position + Vector2(0, 15), 90, _boss.stats.name, 15, TEXT)
 

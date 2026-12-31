@@ -1,26 +1,34 @@
 extends Node
 ## Автопроверки. Запуск: godot --headless --fixed-fps 60 res://tests/tests.tscn
+## Одну часть можно запустить отдельно: -- only=td (части: rules, td, hideout, run)
 
-const WAVE_TIME_LIMIT := 60 * 180  ## Кадров на волну, три минуты игрового времени.
+const WAVE_TIME_LIMIT := 60 * 240  ## Кадров на волну.
 
 var _failures := 0
 
 
 func _ready() -> void:
-	seed(20261228)
-	_test_numbers()
-	_test_slot_rules()
-	await load("res://slot/slot_checks.gd").new().run(self, check)
-	_reset_progress()
-	await _test_test_scenes()
-	_test_atlas()
-	_test_tar()
-	_test_save()
-	await _test_hideout()
-	await _test_cheats()
-	await _test_battle_spins()
-	await _test_dice()
-	await _test_full_runs()
+	seed(20261230)
+	var only := ""
+	for arg in OS.get_cmdline_user_args():
+		only = arg.trim_prefix("only=")
+	if only in ["", "rules"]:
+		_test_numbers()
+		_test_alchemy()
+		_test_coins()
+		_test_atlas()
+		_test_tar()
+		_test_save()
+	if only in ["", "td"]:
+		await _test_board()
+		await _test_slot()
+		await _test_marks()
+		await _test_beat()
+		await _test_cheats()
+	if only in ["", "hideout"]:
+		await _test_hideout()
+	if only in ["", "run"]:
+		await _test_full_run()
 	print("Итог: ошибок нет" if _failures == 0 else "Итог: ошибок %d" % _failures)
 	get_tree().quit(mini(_failures, 1))
 
@@ -33,7 +41,6 @@ func check(ok: bool, what: String) -> void:
 
 func _test_numbers() -> void:
 	print("Файлы с числами")
-	check(Data.heroes.heroes.size() == 6, "шесть героев")
 	check(GameState.last_wave() == 10, "десять волн")
 	var gold := 0
 	var known := true
@@ -46,21 +53,66 @@ func _test_numbers() -> void:
 		return wave.enemies.reduce(func(sum: int, group: Array) -> int: return sum + int(group[1]), 0))
 	check(range(1, sizes.size()).all(func(i: int) -> bool: return sizes[i] > sizes[i - 1]), "в каждой волне врагов больше, чем в прошлой: %s" % [sizes])
 	check(gold == 100, "победа на первой сложности даёт 100 золота")
-	for symbol: String in Data.slot.symbols:
-		check(symbol == "boost" or Data.heroes.heroes.has(symbol), "символ %s есть среди героев" % symbol)
-	check(is_equal_approx(Data.hero_stats("bouncer", 2, "epic").hp, 260 * 2.4 * 2), "звезда и редкость умножают здоровье")
-	check(is_equal_approx(Data.enemy_stats("croupier", 10, 0).hp, 5600), "у Крупье 5600 здоровья на 10 волне")
-	check(is_equal_approx(Data.enemy_stats("orc", 3, 1).hp, 200 * 1.18 * 1.18 * 1.45), "враги растут по волнам и сложности")
+	var growth: float = Data.waves.growth_per_wave.hp
+	check(is_equal_approx(Data.enemy_stats("orc", 3, 1).hp, Data.enemies.orc.hp * growth * growth * 1.45), "враги растут по волнам и сложности")
+	check(Data.slot.warriors.keys() == Data.heroes.warriors.keys() and Data.slot.elements.keys() == Data.elements.elements.keys() and Data.slot.boosts.keys() == Data.elements.boosts.keys(), "на барабанах всё, что описано")
+	var free := true
+	for i in GameState.pad_count():
+		free = free and Arena.path().get_closest_point(Arena.pad(i)).distance_to(Arena.pad(i)) > Arena.LANE / 2 + Tower.RADIUS
+	check(free, "места для башен не на тропинке")
+	var covered := true
+	for along in range(100, int(Arena.path().get_baked_length()), 100):
+		var here := Arena.path().sample_baked(along)
+		covered = covered and Arena.pads().any(func(at: Vector2) -> bool: return at.distance_to(here) < 130)
+	check(covered and GameState.pad_count() > 40, "мест %d, они есть вдоль всей тропинки" % GameState.pad_count())
 
 
-func _test_slot_rules() -> void:
-	print("Крутки и магазин")
+func _test_alchemy() -> void:
+	print("Алхимия")
+	var ids: Array = Data.elements.substances.keys()
+	var made := {}
+	for element: String in Data.elements.elements:
+		for boost: String in Data.elements.boosts:
+			made[Units.substance_of(element, boost)] = true
+	check(made.size() == 16, "4 стихии и 4 бафа дают 16 разных веществ")
+	var names := {}
+	var whole := true
+	for a: String in ids:
+		for b: String in ids:
+			var id := Units.alloy_of(a, b)
+			whole = whole and Data.elements.alloys.has(id) and id == Units.alloy_of(b, a)
+			if whole:
+				names[Units.info(id).name] = true
+	check(whole and names.size() == 136 and Data.elements.alloys.size() == 136, "любые два вещества дают сплав, всего 136 с разными именами")
+	var known := true
+	for list: Dictionary in [Data.elements.substances, Data.elements.alloys]:
+		for item: Dictionary in list.values():
+			for trait_id: String in item.get("traits", {}):
+				known = known and Data.elements.traits.has(trait_id)
+	check(known, "все свойства известны игре")
+
+	var plasma := Units.create("archer", "fire", "lightning")
+	var steam := Units.create("archer", "fire", "ice")
+	check(Units.stats(steam).damage < Units.stats(plasma).damage and Units.is_weak(steam.substance), "огонь со льдом слабее огня с молнией")
+	check(Units.can_fuse(plasma, steam) and not Units.can_fuse(plasma, Units.create("mage", "fire", "lightning")), "сплавляются только одинаковые воины")
+	var alloy := Units.fused(plasma, steam)
+	check(not Units.can_fuse(alloy, plasma) and alloy.worth == 2, "третьего шага нет")
+	var stone := Units.fused(steam, Units.create("archer", "earth", "lightning"))
+	check(Units.is_special(stone.substance) and Units.stats(stone).damage > Units.stats(steam).damage * 3, "два слабых вещества дают редкий сильный сплав: " + Units.info(stone.substance).name)
+	var up := Units.merged([plasma, plasma.duplicate(), plasma.duplicate()])
+	check(up.tier == 2 and up.substance == "plasma" and Units.stats(up).damage > Units.stats(plasma).damage * 3, "тройка сильнее трёх по отдельности, вещество сохранилось")
+
+
+func _test_coins() -> void:
+	print("Монеты и магазин")
 	GameState.start_run(0)
-	check(GameState.spins == 2, "на старте 2 крутки")
-	for i in 2:
-		GameState.use_spin()
-	check(not GameState.use_spin(), "без круток крутить нельзя")
-	check(not GameState.buy_upgrade("spin_1"), "без золота купить нельзя")
+	var price := GameState.spin_price()
+	var spins := 0
+	while GameState.use_spin():
+		spins += 1
+	check(spins == int(Data.slot.start_spins), "на старте монет на %d крутки" % spins)
+	check(GameState.spin_price() > price, "каждая крутка дороже прошлой")
+	check(GameState.spin_price(true) > GameState.spin_price(), "с закреплённым барабаном дороже")
 	GameState.gold = 1000
 	var prices: Array[int] = []
 	for upgrade: Dictionary in Data.slot.upgrades:
@@ -68,28 +120,10 @@ func _test_slot_rules() -> void:
 		check(GameState.buy_upgrade(upgrade.id), "куплено: " + upgrade.name)
 	check(prices == ([80, 92, 106, 122, 140] as Array[int]), "цены 80, 92, 106, 122, 140")
 	check(not GameState.buy_upgrade("spin_1"), "дважды купить нельзя")
-	GameState.start_run(0)
-	check(GameState.spins == 4, "две лишние крутки работают")
-	var symbols := GameState.slot_symbols()
-	check(symbols.cardsharp == 3 and symbols.bartender == 0, "Бармен заменён Картёжником")
-	check(symbols.executioner == 2 and symbols.trickster == 0, "Шулер заменён Палачом")
-	check(GameState.frame_weights().epic == 13, "рамка улучшена")
-	_reset_progress()
-
-
-func _test_test_scenes() -> void:
-	print("Тестовые сцены")
-	for path in ["res://slot/slot_test.tscn", "res://monsters/monsters_test.tscn", "res://squad/squad_test.tscn"]:
-		var scene: Node = load(path).instantiate()
-		add_child(scene)
-		if scene.has_node("Slot"):
-			scene.get_node("Slot").spin()
-			check(GameState.spins == 1, path + ": крутка работает")
-		else:
-			GameState.start_wave()
-			await _wait_for_wave()
-			check(GameState.phase != GameState.Phase.BATTLE, path + ": бой доходит до конца")
-		scene.free()
+	var weak := 0
+	for i in 4000:
+		weak += int(Units.is_weak(SlotRules.unit(SlotRules.roll([], -1)).substance))
+	check(weak > 200 and weak < 550, "«Чистые колбы»: слабых %d из 4000, без них было бы около 750" % weak)
 	_reset_progress()
 
 
@@ -135,7 +169,7 @@ func _test_tar() -> void:
 		GameState.map_mods["vip"] = [mod.id]
 		Atlas.refresh_levels()
 		var after := Data.enemy_stats("orc", 1, level)
-		var harder: bool = after.hp > before.hp or after.damage > before.damage or after.speed > before.speed or after.attack_interval < before.attack_interval or mod.has("spins")
+		var harder: bool = after.hp > before.hp or after.bite > before.bite or after.speed > before.speed or mod.has("spins")
 		var richer: bool = Data.waves.difficulties[level].gold > clean.gold or Atlas.tar_for_win("vip") > 2
 		check(harder and richer, "%s: труднее и выгоднее" % mod.name)
 	_reset_progress()
@@ -163,6 +197,239 @@ func _test_save() -> void:
 	DirAccess.remove_absolute(path)
 	SaveFile.read(path)
 	_reset_progress()
+
+
+func _battle() -> Node:
+	var main: Node = load("res://core/main.tscn").instantiate()
+	add_child(main)
+	main._new_run(0)
+	return main
+
+
+func _place_screen(place: int) -> Vector2:
+	var pads := GameState.pad_count()
+	var arena: Arena = get_tree().root.find_child("Arena", true, false)
+	return Vector2(392, 72) + (arena.to_view(Arena.pad(place)) if place < pads else SquadBoard.cell_rect(place - pads).get_center())
+
+
+func _test_board() -> void:
+	print("Ячейки и поле")
+	var main := _battle()
+	var pads := GameState.pad_count()
+	var squad: Squad = main.get_node("Map/Squad")
+	Events.unit_rolled.emit("archer", "fire", "lightning")
+	check(GameState.places[pads].get("warrior", "") == "archer", "воин упал в первую ячейку")
+	await _drag(_place_screen(pads), _place_screen(0))
+	check(GameState.places[0].get("warrior", "") == "archer" and get_tree().get_nodes_in_group("towers").size() == 1, "перетащили на поле, башня стоит")
+	Events.unit_rolled.emit("tank", "earth", "ice")
+	await _click(_place_screen(pads))
+	await _click(_place_screen(0))
+	check(GameState.places[0].warrior == "tank" and GameState.places[pads].warrior == "archer", "двумя нажатиями воины поменялись местами")
+
+	Events.unit_rolled.emit("archer", "water", "poison")
+	await _drag(_place_screen(pads), _place_screen(pads + 1))
+	check(GameState.places[pads].is_empty() and GameState.places[pads + 1].substance == "plasma+acid", "лучник на лучника: сплав " + Units.info("plasma+acid").name)
+
+	for i in 3:
+		Events.unit_rolled.emit("mage", "air", "ice")
+		if i == 0:
+			squad.move(pads, 3)
+	check(GameState.places[3].get("tier", 0) == 2 and GameState.places.filter(func(unit: Dictionary) -> bool: return unit.get("warrior", "") == "mage").size() == 1, "три одинаковых слились на поле в тир 2")
+
+	var coins := GameState.coins
+	await _drag(_place_screen(3), Vector2(392, 72) + SquadBoard.SELL.get_center())
+	check(GameState.places[3].is_empty() and GameState.coins == coins + 15, "мага из трёх продали за 15 монет")
+
+	for i in 30:
+		if GameState.has_free_cell():
+			Events.unit_rolled.emit("blade", Data.elements.elements.keys()[i % 4], Data.elements.boosts.keys()[i / 4 % 4])
+	GameState.coins = 1000
+	check(not GameState.can_spin(), "ячейки полны, крутить нельзя")
+	squad.sell(pads + 2)
+	check(GameState.can_spin(), "продали одного, снова можно")
+	var arena: Arena = squad.arena
+	arena.zoom_by(2.0, Vector2(100, 100))
+	var seen := arena.to_field(Vector2(400, 200))
+	await _drag(Vector2(392 + 400, 72 + 200), Vector2(392 + 340, 72 + 160))
+	check(arena.to_field(Vector2(400, 200)).distance_to(seen) > 30, "поле приближается и сдвигается мышью")
+	arena.show_all()
+	check(arena.to_view(Arena.size()).distance_to(Arena.VIEW) < 5, "вся карта помещается в окно")
+	main.free()
+	_reset_progress()
+
+
+func _test_slot() -> void:
+	print("Автомат")
+	var main := _battle()
+	var slot: Node = main.get_node("Map/Slot")
+	GameState.coins = 1000
+	GameState.start_wave()
+	await _press(KEY_SPACE, 1)
+	check(slot.spinning, "пробел крутит слот прямо в бою")
+	await _press(KEY_SPACE, 1)
+	check(not slot.spinning and GameState.places.any(func(unit: Dictionary) -> bool: return not unit.is_empty()), "второй пробел останавливает, воин в ячейке")
+	slot.hold(0)
+	var warrior: String = slot.result[0]
+	var before := GameState.coins
+	var price := GameState.spin_price(true)
+	var kept := true
+	for i in 6:
+		slot.spin()
+		kept = kept and slot.result[0] == warrior
+	check(kept and GameState.coins < before - price * 5, "закреплённый барабан не меняется, крутка дороже")
+	slot.hold(0)
+	slot.start_spin()
+	GameState.enter_hideout()
+	await _frames(120)
+	check(not slot.spinning and not GameState.slot_busy, "уход в хайдаут обрывает крутку")
+	main.free()
+	_reset_progress()
+
+
+func _enemy(main: Node, id: String, progress: float) -> Monster:
+	main.get_node("Map/Monsters")._spawn({ "id": id })
+	var enemy: Monster = get_tree().get_nodes_in_group("enemies").back()
+	enemy.progress = progress
+	enemy._place()
+	return enemy
+
+
+func _hit(enemy: Monster, id: String, damage := 1.0) -> void:
+	enemy.take_hit(damage, Units.traits(id))
+
+
+func _test_marks() -> void:
+	print("Следы веществ и повадки врагов")
+	var main := _battle()
+	GameState.start_wave()
+	main.get_node("Map/Monsters")._clear()
+	var ogres: Array[Monster] = []
+	for i in 6:
+		ogres.append(_enemy(main, "ogre", 200))
+	_hit(ogres[0], "hellfire", 50)
+	for i in 5:
+		_hit(ogres[1], "acid", 10)
+	_hit(ogres[2], "glacier")
+	for i in 3:
+		_hit(ogres[3], "frost")
+	var start := ogres[4].hp
+	_hit(ogres[4], "storm", 10)
+	var first := start - ogres[4].hp
+	_hit(ogres[4], "storm", 10)
+	check(start - ogres[4].hp > first * 2, "заряд копится: вторая молния больнее")
+	check(ogres[1].weak_left > 0 and ogres[1].poison > 0, "кислота травит и разъедает")
+	check(ogres[3].stun_left > 0, "третий удар мерзлоты оглушает")
+	var burning := ogres[0].hp
+	await _frames(60)
+	check(ogres[0].hp < burning, "огонь жжёт и после удара")
+	check(ogres[2].progress < ogres[5].progress and ogres[3].progress < ogres[5].progress, "лёд и оглушение задерживают")
+	var at := ogres[5].progress
+	_hit(ogres[5], "gas+abyss")
+	check(ogres[5].progress < at, "Адский гейзер отбрасывает назад")
+
+	var health := GameState.hero_hp
+	var orc := _enemy(main, "orc", Arena.path().get_baked_length() - 2)
+	await _frames(10)
+	check(GameState.hero_hp == health - 10 and (not is_instance_valid(orc) or not orc.is_alive()), "орк дошёл до героя: минус 10 здоровья")
+
+	Events.unit_rolled.emit("archer", "air", "lightning")
+	main.get_node("Map/Squad").move(GameState.pad_count(), 0)
+	var tower: Tower = get_tree().get_nodes_in_group("towers")[0]
+	var spider := _enemy(main, "spider", Arena.path().get_closest_offset(Arena.pad(0)))
+	spider._special = 0
+	await _frames(2)
+	check(tower.disabled > 0, "паук опутал башню")
+	var boss := _enemy(main, "croupier", 100)
+	boss._special = 0
+	tower.disabled = 0
+	spider.take_damage(100000)
+	await _frames(100)
+	check(tower.disabled > 0, "ставка Крупье выключила башню")
+	main.free()
+	_reset_progress()
+
+
+## Сколько раз башня ударит за 5 секунд.
+func _count_hits(main: Node) -> float:
+	var ogre := _enemy(main, "ogre", Arena.path().get_closest_offset(Arena.pad(0)))
+	ogre.max_hp = 1e9
+	ogre.hp = 1e9
+	ogre.stats.speed = 0.0
+	await _frames(300)
+	var lost := 1e9 - ogre.hp
+	ogre.take_damage(1e12)
+	return lost
+
+
+func _test_beat() -> void:
+	print("Баф под бит")
+	var main := _battle()
+	main.get_node("Map/Squad").hero.drummer.stop()  # Баф здесь включает сам тест.
+	GameState.start_wave()
+	main.get_node("Map/Monsters")._clear()
+	_enemy(main, "ogre", 0).stats.speed = 0.0  # Чтобы волна не кончилась.
+	Events.unit_rolled.emit("archer", "earth", "lightning")
+	main.get_node("Map/Squad").move(GameState.pad_count(), 0)
+	await _frames(60)
+	var usual := await _count_hits(main)
+	Events.beat_dropped.emit({ "damage": 0.5 })
+	Events.beat_buff_started.emit(0.6, 3.0)
+	var loud := await _count_hits(main)
+	Events.beat_buff_ended.emit()
+	var after := await _count_hits(main)
+	check(loud > usual * 2.0 and absf(after - usual) < usual * 0.25, "бит с добавкой урона: урон за 5 секунд %d, %d, потом снова %d" % [usual, loud, after])
+	var orc := _enemy(main, "orc", 1500)
+	Events.beat_dropped.emit({ "enemy_slow": 1.0, "enemy_slow_time": 1.0 })
+	var at := orc.progress
+	await _frames(50)
+	check(orc.progress == at, "корни от вещи героя держат врагов")
+	main.free()
+	_reset_progress()
+
+
+func _test_cheats() -> void:
+	print("Твикер")
+	var main: Node = load("res://core/main.tscn").instantiate()
+	add_child(main)
+	var cheats: Cheats = main.get_children().filter(func(node: Node) -> bool: return node is Cheats)[0]
+	await _press(KEY_T, 1)
+	check(cheats.panel.visible, "клавиша T открывает твикер")
+	var press := func(name: String) -> void:
+		if not cheats.buttons[name].disabled:
+			cheats.buttons[name].pressed.emit()
+	press.call("Золото: +1000")
+	check(GameState.gold == 1000, "выдано 1000 золота")
+	press.call("Улучшения: Все")
+	check(GameState.upgrades.size() == Data.slot.upgrades.size(), "выданы все улучшения")
+	press.call("Улучшения: Снять все")
+	press.call("Дёготь: +10")
+	press.call("Атлас: Открыть т4")
+	check(Atlas.smear("vip") and GameState.tar == 9, "твикер открывает т4 и выдаёт дёготь")
+	press.call("Атлас: Закрыть всё")
+	main._new_run(0)
+	var coins := GameState.coins
+	press.call("Монеты: +100")
+	check(GameState.coins == coins + 100, "выдано 100 монет")
+	press.call("Воин: ×3")
+	check(GameState.places.any(func(unit: Dictionary) -> bool: return unit.get("tier", 0) == 2), "три выданных воина слились")
+	press.call("Баф героя: Тудун на 3 секунды")
+	check(main.get_node("Map/Squad").beat > 0, "баф героя включается")
+	cheats.wave.select(9)
+	press.call("Волна: Перейти")
+	GameState.start_wave()
+	press.call("Волна: Победить волну")
+	await _wait_for_wave()
+	check(GameState.victory, "«Победить волну» добивает и босса, и тех, кто ещё не вышел")
+	check(main.get_node("%ResultText").text.contains("Механика"), "в итоге видно, сколько осталось до улучшения")
+	main.free()
+	_reset_progress()
+
+
+## Заведомо сильный отряд, чтобы победа не зависела от везения.
+func _give_strong(main: Node) -> void:
+	for pad in range(20, 32):
+		GameState.places[pad] = { "warrior": ["archer", "mage", "blade"][pad % 3], "substance": "hellfire+storm", "tier": 4, "worth": 1 }
+	main.get_node("Map/Squad")._sync()
 
 
 func _test_hideout() -> void:
@@ -218,7 +485,7 @@ func _test_hideout() -> void:
 	await _walk(hideout)
 	check(GameState.phase == GameState.Phase.PREP and Data.map_id(GameState.difficulty) == "back_door", "портал ведёт на выбранную карту")
 	check(main.map_screen.visible and not hideout.visible, "на карте хайдаут скрыт")
-	check(GameState.spins == 3, "купленная крутка работает на карте")
+	check(GameState.coins == 10 + 10 + 11 + 12 + 12, "купленная крутка работает на карте: монет %d" % GameState.coins)
 
 	main.speed_button.button_pressed = true
 	GameState.start_wave()
@@ -229,11 +496,9 @@ func _test_hideout() -> void:
 	main.speed_button.button_pressed = false
 
 	main._new_run(Data.map_level("back_door"))
-	for id: String in Data.heroes.heroes:
-		for i in 2:
-			Events.hero_rolled.emit(id, 4, "epic")
-	await _play(main, false)
-	check(GameState.victory and GameState.run_gold >= 100, "первая карта пройдена, не меньше 100 золота")
+	_give_strong(main)
+	await _play()
+	check(GameState.victory and GameState.run_gold == 100, "первая карта пройдена, ровно 100 золота")
 	GameState.enter_hideout()
 	check(GameState.tar == 0, "на т1 дёготь не падает")
 	hideout.go_to(hideout.device)
@@ -245,198 +510,14 @@ func _test_hideout() -> void:
 	GameState.map_mods["vip"] = ["stingy", "vein"]
 	Atlas.refresh_levels()
 	main._new_run(Data.map_level("back_door"))
-	var usual := GameState.spins
+	var usual := GameState.coins
 	hideout.choose_map("vip")
 	hideout.open(hideout.portal)
-	check(GameState.spins == usual - 1, "«Жадный автомат» забирает крутку")
+	check(GameState.coins < usual, "«Жадный автомат» забирает крутку")
 	main._new_run(Data.map_level("vip"))
-	for id: String in Data.heroes.heroes:
-		for i in 2:
-			Events.hero_rolled.emit(id, 4, "epic")
-	await _play(main, false)
+	_give_strong(main)
+	await _play()
 	check(GameState.victory and GameState.tar == 4 and Atlas.mods("vip").is_empty(), "победа на намазанной т4: дёготь 2 + 2, карта чистая")
-	main.free()
-	_reset_progress()
-
-
-## Настоящий слот и отряд вместе, твикер, итог.
-func _test_cheats() -> void:
-	print("Твикер и слияние на карте")
-	var main: Node = load("res://core/main.tscn").instantiate()
-	add_child(main)
-	var cheats: Cheats = main.get_children().filter(func(node: Node) -> bool: return node is Cheats)[0]
-	await _press(KEY_T, 1)
-	check(cheats.panel.visible, "клавиша T открывает твикер")
-	var press := func(name: String) -> void:
-		if not cheats.buttons[name].disabled:
-			cheats.buttons[name].pressed.emit()
-	press.call("Золото: +1000")
-	check(GameState.gold == 1000, "выдано 1000 золота")
-	press.call("Крутки: +5")
-	check(GameState.spins != 5, "в хайдауте крутки не выдаются")
-	press.call("Улучшения: Все")
-	check(GameState.upgrades.size() == Data.slot.upgrades.size(), "выданы все улучшения")
-	press.call("Улучшения: Снять все")
-	press.call("Дёготь: +10")
-	press.call("Атлас: Открыть т4")
-	check(Atlas.smear("vip") and GameState.tar == 9, "твикер открывает т4 и выдаёт дёготь")
-	press.call("Атлас: Закрыть всё")
-	check(not Atlas.is_open("cellar"), "твикер закрывает атлас")
-
-	main._new_run(0)
-	press.call("Крутки: +20")
-	check(GameState.spins == 22, "выдано 20 круток")
-	var slot: Node = main.get_node("Map/Slot")
-	var merged := false
-	var right := true
-	while GameState.can_spin():
-		var before := GameState.squad.size()
-		slot.spin()
-		merged = merged or GameState.squad.size() < before
-		for unit in GameState.squad:
-			right = right and (Squad.copies(unit) < 3 or not Squad.can_merge(unit))
-	check(merged and right, "22 крутки настоящего слота: тройки сливаются, на столе их не остаётся")
-
-	main._new_run(0)
-	press.call("Герой: ×3")
-	check(GameState.squad.size() == 1 and GameState.squad[0].stars == 2, "три выданных героя слились в одного с двумя звёздами")
-	press.call("Усиление: Щит")
-	check(GameState.boost_stock == (["shield"] as Array[String]), "усиление в запасе")
-	cheats.wave.select(9)
-	press.call("Волна: Перейти")
-	check(GameState.wave == 10, "переход на 10 волну")
-	GameState.start_wave()
-	press.call("Волна: Победить волну")
-	await _wait_for_wave()
-	check(GameState.victory, "«Победить волну» добивает и босса, и тех, кто ещё не вышел")
-	check(main.get_node("%ResultText").text.contains("Механика"), "в итоге видно, сколько осталось до улучшения")
-	main.free()
-	_reset_progress()
-
-
-func _field(id: String) -> Array:
-	return get_tree().get_nodes_in_group("heroes").filter(func(hero: Hero) -> bool: return hero.id == id)
-
-
-func _frames(count: int) -> void:
-	for i in count:
-		await get_tree().physics_frame
-
-
-func _battle() -> Node:
-	var main: Node = load("res://core/main.tscn").instantiate()
-	add_child(main)
-	main._new_run(0)
-	return main
-
-
-func _test_battle_spins() -> void:
-	print("Крутка в бою")
-	var main := _battle()
-	var slot: Node = main.get_node("Map/Slot")
-	GameState.spins = 0
-	GameState.start_wave()
-	main.get_node("Map/Monsters")._clear()
-	for i in 4:
-		check(GameState.spins == 0, "убийств %d, крутки ещё нет" % i)
-		Events.enemy_died.emit("beetle", 0)
-	check(GameState.spins == 1 and GameState.charge == 0 and GameState.charge_need() == 7, "4 убийства дали крутку, на следующую нужно 7")
-
-	await _press(KEY_SPACE, 1)
-	check(slot.state == slot.State.SPINNING and GameState.phase == GameState.Phase.BATTLE, "пробел крутит слот прямо в бою")
-	await _press(KEY_SPACE, 1)
-	check(slot.state != slot.State.SPINNING, "второй пробел останавливает барабаны")
-	if slot.state == slot.State.CHOOSING:
-		slot.choose(slot.result.leaders[0])
-	await _frames(60)
-	check(get_tree().get_nodes_in_group("heroes").size() == 1 + GameState.squad.size() and not GameState.squad.is_empty(), "выпавший герой уже на поле")
-
-	# Равенство в бою: время на выбор кончается, герой приходит сам.
-	main._new_run(0)
-	Events.hero_rolled.emit("cardsharp", 1, "common")
-	GameState.start_wave()
-	main.get_node("Map/Monsters")._clear()
-	slot.result = { "lines": [], "leaders": ["bouncer", "cardsharp"], "counts": { "bouncer": 2, "cardsharp": 2 }, "boosts": 0 }
-	GameState.slot_busy = true
-	slot._ask()
-	await _frames(60 * 4)
-	check(slot.state == slot.State.CHOOSING, "четыре секунды можно думать")
-	await _frames(90)
-	check(slot.state == slot.State.IDLE and Squad.copies(GameState.squad[0]) == 2, "время вышло, пришёл тот, кого в отряде больше")
-
-	# Слияние в бою: раненые и павшие становятся одним целым бойцом, остальных оно не лечит.
-	main._new_run(0)
-	for id: String in ["bouncer", "bouncer", "trickster"]:
-		Events.hero_rolled.emit(id, 1, "common")
-	GameState.start_wave()
-	main.get_node("Map/Monsters")._clear()
-	_field("trickster")[0].hp = 30
-	_field("bouncer")[0].take_damage(100000)
-	await _frames(30)
-	check(_field("bouncer").size() == 1 and GameState.squad[0].has("fallen"), "один Вышибала пал, это видно на карточке")
-	Events.hero_rolled.emit("pyromancer", 1, "common")
-	await _frames(60)
-	check(_field("bouncer").size() == 1 and _field("pyromancer").size() == 1, "новичок упал, павший сам не встаёт")
-	Events.hero_rolled.emit("bouncer", 1, "common")
-	await _frames(60)
-	var merged := _field("bouncer")
-	check(merged.size() == 1 and merged[0].stars == 2 and merged[0].hp == merged[0].max_hp and not GameState.squad.any(func(unit: Dictionary) -> bool: return unit.has("fallen")), "слияние с павшим вернуло одного целого Вышибалу с двумя звёздами")
-	check(_field("trickster")[0].hp == 30, "остальные дерутся с тем же здоровьем")
-
-	# Падение бьёт и расталкивает врагов.
-	var enemy := Monster.create("orc")
-	enemy.setup("orc", Fighter.Team.ENEMIES, Data.enemy_stats("orc", 1, 0), main.get_node("Map/Arena"))
-	enemy.position = merged[0].position + Vector2(40, 0)
-	main.get_node("Map/Arena").fighters.add_child(enemy)
-	var before := enemy.position.x
-	merged[0].land(Data.heroes.drop)
-	check(enemy.hp < enemy.max_hp and enemy.position.x > before, "падение ранит и отталкивает врага")
-
-	# Волна кончилась, пока герой летит.
-	Events.hero_rolled.emit("executioner", 1, "common")
-	enemy.take_damage(100000)
-	Events.wave_cleared.emit(1)
-	await _frames(90)
-	check(GameState.phase == GameState.Phase.PREP and _field("executioner").size() == 1, "волна кончилась в полёте, герой на месте и не двоится")
-	main.free()
-	_reset_progress()
-
-
-func _test_dice() -> void:
-	print("Бросок костей")
-	var main := _battle()
-	var dice: DiceThrow = main.get_node("%Dice")
-	check(not dice.throw_at(Vector2(400, 200)), "до боя бросать нельзя")
-	GameState.start_wave()
-	main.get_node("Map/Monsters")._clear()
-	var add := func(at: Vector2) -> Fighter:
-		var enemy := Monster.create("ogre")
-		enemy.setup("ogre", Fighter.Team.ENEMIES, Data.enemy_stats("ogre", 1, 0), main.get_node("Map/Arena"))
-		enemy.position = at
-		main.get_node("Map/Arena").fighters.add_child(enemy)
-		return enemy
-	var crowd: Array[Fighter] = [add.call(Vector2(600, 200)), add.call(Vector2(640, 240)), add.call(Vector2(600, 260))]
-	var far: Fighter = add.call(Vector2(800, 420))
-	await _press(KEY_Q, 1)
-	check(dice.pips.size() == 2 and dice.cooldown > 0, "Q бросает кости")
-	await _frames(40)
-	var damage := dice.damage_of(dice.pips[0] + dice.pips[1])
-	check(crowd.all(func(enemy: Fighter) -> bool: return is_equal_approx(enemy.max_hp - enemy.hp, damage)) and far.hp == far.max_hp, "выпало %s, толпа получила по %d, дальний цел" % [dice.pips, damage])
-	check(dice.damage_of(12) == 6 * dice.damage_of(2), "двенадцать бьёт в шесть раз сильнее двойки")
-	var right := true
-	var doubles := 0
-	for i in 60:
-		dice.cooldown = 0
-		dice._flying = false
-		dice.throw_at(Vector2(100, 60))
-		dice._hit()
-		var double := dice.pips[0] == dice.pips[1]
-		doubles += int(double)
-		right = right and dice.can_throw() == double
-	check(right and doubles > 0, "дубль (%d из 60) даёт бросить сразу, иначе перезарядка" % doubles)
-	dice.cooldown = 0
-	await _click(Vector2(392 + 800, 72 + 400))
-	check(dice._flying and dice._to.distance_to(Vector2(800, 400)) < 1, "нажатие на поле бросает туда")
 	main.free()
 	_reset_progress()
 
@@ -457,6 +538,30 @@ func _click(at: Vector2) -> void:
 		event.global_position = at
 		get_viewport().push_input(event, true)
 		await get_tree().process_frame
+
+
+func _drag(from: Vector2, to: Vector2) -> void:
+	for step in 6:
+		if step in [0, 5]:
+			var press := InputEventMouseButton.new()
+			press.button_index = MOUSE_BUTTON_LEFT
+			press.pressed = step == 0
+			press.position = from if step == 0 else to
+			press.global_position = press.position
+			get_viewport().push_input(press, true)
+		else:
+			var move := InputEventMouseMotion.new()
+			move.position = from.lerp(to, step / 4.0)
+			move.global_position = move.position
+			move.relative = (to - from) / 4
+			move.button_mask = MOUSE_BUTTON_MASK_LEFT
+			get_viewport().push_input(move, true)
+		await get_tree().process_frame
+
+
+func _frames(count: int) -> void:
+	for i in count:
+		await get_tree().physics_frame
 
 
 func _press(key: Key, frames: int) -> void:
@@ -480,49 +585,34 @@ func _near_walkable(room: HideoutRoom, at: Vector2) -> bool:
 	return false
 
 
-func _test_full_runs() -> void:
+func _test_full_run() -> void:
 	print("Карта целиком")
 	var main: Node = load("res://core/main.tscn").instantiate()
 	add_child(main)
-	for difficulty in 2:
-		main._new_run(difficulty)
-		await _play(main, true)
-		print("  сложность %d: победа %s, волна %d, золото %d" % [difficulty + 1, GameState.victory, GameState.wave, GameState.run_gold])
-		check(GameState.phase == GameState.Phase.RESULT, "карта с крутками доходит до итога")
-		check(GameState.squad.size() <= 8, "в отряде не больше восьми")
-		check(main.result_screen.visible, "виден итог")
-
-	# Заведомо сильный отряд, чтобы победа не зависела от везения.
 	main._new_run(0)
-	for id: String in Data.heroes.heroes:
-		Events.hero_rolled.emit(id, 4, "epic")
-	await _play(main, false)
-	check(GameState.victory and GameState.wave == 10, "сильный отряд проходит все 10 волн")
-	check(GameState.run_gold >= 100, "за победу начислено не меньше 100 золота, Шулер мог добавить")
-	check(GameState.charged_spins > 5 and GameState.spins == 2 + 9 + GameState.charged_spins, "круток за карту: 2 на старте, 9 за волны и %d за убийства" % GameState.charged_spins)
+	await _play()
+	check(GameState.phase == GameState.Phase.RESULT and not GameState.victory and main.result_screen.visible, "без башен карта проиграна на волне %d, виден итог" % GameState.wave)
 
-	main._new_run(Data.map_level("back_door"))
-	await _play(main, false)
-	check(GameState.phase == GameState.Phase.RESULT and not GameState.victory, "без круток карта проиграна")
-	check(GameState.run_gold > 0, "после поражения часть золота осталась")
+	var bot := Bot.new()
+	add_child(bot)
+	bot.setup(main)
+	await bot.play_map(1)
+	print("  бот на второй сложности: волна %d, круток %d, сплавов %d" % [GameState.wave, bot.spins, bot.fusions])
+	check(GameState.phase == GameState.Phase.RESULT and bot.spins > 8, "карта с крутками доходит до итога")
+	check(GameState.run_gold > 0, "после карты золото осталось")
 	GameState.enter_hideout()
 	main._new_run(0)
 	await get_tree().process_frame
-	check(GameState.wave == 1 and GameState.squad.is_empty() and not main.hideout.visible, "новая карта начинается с чистого листа")
-	check(get_tree().get_nodes_in_group("heroes").size() == 1, "на поле один главный герой")
-
+	check(GameState.wave == 1 and get_tree().get_nodes_in_group("towers").is_empty() and GameState.hero_hp == 100, "новая карта начинается с чистого листа")
 	GameState.start_wave()
-	for i in 30:
-		await get_tree().physics_frame
+	await _frames(30)
 	main._new_run(0)
 	check(get_tree().get_nodes_in_group("enemies").is_empty(), "«Начать заново» посреди боя убирает врагов")
 	main.free()
 
 
-func _play(main: Node, with_spins: bool) -> void:
+func _play() -> void:
 	while GameState.phase == GameState.Phase.PREP:
-		while with_spins and GameState.can_spin():
-			main.get_node("Map/Slot").spin()
 		GameState.start_wave()
 		await _wait_for_wave()
 		if GameState.phase == GameState.Phase.BATTLE:

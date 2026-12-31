@@ -2,7 +2,8 @@ extends Node
 ## Загружает файлы с числами. Сами числа лежат в папках частей, в data/*.json.
 
 var heroes: Dictionary
-var boosts: Dictionary
+var elements: Dictionary  ## Стихии, бафы, вещества и сплавы.
+var field: Dictionary  ## Дорожка, места для башен, ячейки.
 var enemies: Dictionary
 var waves: Dictionary
 var slot: Dictionary
@@ -14,7 +15,8 @@ var _first_map_level := 0
 
 func _ready() -> void:
 	heroes = _load("res://squad/data/heroes.json")
-	boosts = _load("res://squad/data/boosts.json")
+	elements = _load("res://squad/data/elements.json")
+	field = _load("res://squad/data/field.json")
 	enemies = _load("res://monsters/data/enemies.json")
 	waves = _load("res://monsters/data/waves.json")
 	slot = _load("res://slot/data/slot.json")
@@ -23,35 +25,37 @@ func _ready() -> void:
 	_add_map_levels()
 
 
-func hero(id: String) -> Dictionary:
-	return heroes.heroes[id]
+func warrior(id: String) -> Dictionary:
+	return heroes.warriors[id]
 
 
-func boost(id: String) -> Dictionary:
-	return boosts.boosts[id]
+## Стихия или баф: у них разные списки, но имена не повторяются.
+func element(id: String) -> Dictionary:
+	return elements.elements[id] if elements.elements.has(id) else elements.boosts[id]
 
 
-## Числа героя с учётом звёзд и редкости.
-func hero_stats(id: String, stars: int, rarity: String) -> Dictionary:
-	var stats := hero(id).duplicate()
-	var scaling: Dictionary = heroes.scaling
-	var factor: float = pow(scaling.star_multiplier, stars - 1) * scaling.rarity_multiplier[rarity]
-	for key in ["hp", "damage", "heal"]:
-		if stats.has(key):
-			stats[key] = stats[key] * factor
-	return stats
+func element_color(id: String) -> Color:
+	return Color.html(element(id).color)
+
+
+## Точка поля из [x, y].
+func point(pair: Array) -> Vector2:
+	return Vector2(pair[0], pair[1])
 
 
 ## Числа врага с учётом волны и сложности. Босс от номера волны не растёт.
+## bite: сколько здоровья теряет главный герой, если враг до него дошёл.
 func enemy_stats(id: String, wave: int, difficulty: int) -> Dictionary:
 	var stats: Dictionary = enemies[id].duplicate()
 	var level: Dictionary = waves.difficulties[difficulty]
-	for key in ["hp", "damage"]:
-		stats[key] = stats[key] * level[key]
-		if not stats.get("boss", false):
-			stats[key] = stats[key] * pow(waves.growth_per_wave[key], wave - 1)
+	stats.hp *= level.hp
+	if not stats.get("boss", false):
+		stats.hp *= pow(waves.growth_per_wave.hp, wave - 1)
+	stats.bite *= level.damage
 	stats.speed *= level.get("speed", 1.0)
-	stats.attack_interval /= level.get("attack_speed", 1.0)
+	for key in ["web_every", "bets_every"]:
+		if stats.has(key):
+			stats[key] /= level.get("attack_speed", 1.0)
 	return stats
 
 
@@ -95,10 +99,6 @@ func _add_map_levels() -> void:
 	waves.difficulties.resize(_first_map_level + atlas.maps.size())
 	for map: Dictionary in atlas.maps:
 		set_map_level(map.id, [])
-
-
-func rarity_color(rarity: String) -> Color:
-	return Color.html(slot.rarity[rarity].color)
 
 
 func _load(path: String) -> Dictionary:

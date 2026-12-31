@@ -1,140 +1,308 @@
 class_name Monster
-extends Fighter
-## Общее для всех врагов: вид, замах перед сильным ударом, цифры урона.
-## Повадки каждого врага лежат в его файле, числа в data/enemies.json.
+extends Node2D
+## Враг: идёт по дорожке к главному герою. Здесь же живут следы стихий и повадки.
+## Повадки включаются числами в data/enemies.json: rage_* ярость, heavy туша, web_* паутина, bets_* ставки босса.
 
-const DAMAGE_TEXT_PAUSE := 0.25  ## Урон за это время складывается в одну цифру.
+signal died(enemy: Monster)
+signal leaked(enemy: Monster)  ## Дошёл до главного героя.
+signal reserve_called  ## Босс зовёт подмогу.
 
-var facing := -1.0  ## -1 смотрит влево, на отряд.
+const RADIUS := 31.0
+const DAMAGE_TEXT_PAUSE := 0.3  ## Урон за это время складывается в одну цифру.
+
+var id := ""
+var stats: Dictionary
+var hp := 0.0
+var max_hp := 0.0
+var progress := 0.0  ## Сколько пикселей дорожки пройдено.
 var angry := false
+var extra_coins := 0  ## Сколько монет добавил тот, кто добил.
 
-var _cast_time := 0.0
-var _cast_left := 0.0
-var _cast_action: Callable
-var _marks: Array[Node] = []
+# Следы стихий.
+var burn := 0.0  ## Урон горения в секунду.
+var burn_left := 0.0
+var poison := 0.0  ## Урон яда в секунду, копится с каждым ударом.
+var poison_left := 0.0
+var slow := 0.0
+var slow_left := 0.0
+var weak := 0.0  ## Насколько больше урона получает.
+var weak_left := 0.0
+var charge := 0.0
+var charge_left := 0.0
+var stun_left := 0.0
+
+var _arena: Arena
+var _stun_guard := 0.0
+var _push_guard := 0.0
+var _quakes := 0.0
+var _shift := 0.0  ## Сдвиг поперёк дорожки, чтобы толпа не шла в одну точку.
+var _special := 0.0
+var _flash := 0.0
+var _walk := 0.0
+var _windup := 0.0
+var _facing := -1.0
+var _birth := 0.0
 var _shown_damage := 0.0
 var _damage_pause := 0.0
-var _birth := 0.0
+var _crit_shown := false
 
 
-static func create(id: String) -> Monster:
-	match id:
-		"beetle":
-			return Beetle.new()
-		"spider":
-			return Spider.new()
-		"orc":
-			return Orc.new()
-		"ogre":
-			return Ogre.new()
-		"croupier":
-			return Croupier.new()
-	push_error("Нет такого врага: " + id)
-	return Monster.new()
+func setup(new_id: String, new_stats: Dictionary, arena: Arena) -> void:
+	id = new_id
+	stats = new_stats
+	max_hp = stats.hp
+	hp = max_hp
+	_arena = arena
+	_shift = 0.0 if stats.get("boss", false) else randf_range(-13, 13)
+	_special = stats.get("web_every", stats.get("bets_every", 0.0)) * randf_range(0.3, 0.7)
+	_place()
+	add_to_group("enemies")
 
 
-func is_casting() -> bool:
-	return _cast_left > 0
+func is_alive() -> bool:
+	return hp > 0
 
 
-## Замах: враг стоит time секунд, потом выполняется action. Смерть отменяет удар.
-func cast(time: float, action: Callable) -> void:
-	_cast_time = time
-	_cast_left = time
-	_cast_action = action
+func radius() -> float:
+	return RADIUS * float(stats.size)
 
 
-## Красный круг на полу: сюда придётся удар.
-func mark_ground(at: Vector2, cells: float, time: float) -> void:
-	var mark := HitMark.new()
-	mark.setup(at, cells * Arena.CELL, time)
-	arena.effects.add_child(mark)
-	_marks.append(mark)
+## Удар башни. traits: свойства вещества из Units.traits().
+func take_hit(damage: float, traits: Dictionary, coins := 0, crit := false) -> void:
+	if not is_alive():
+		return
+	var rules: Dictionary = Data.elements.effects
+	if charge > 0 and traits.charge > 0:
+		damage *= 1 + charge * rules.charge
+		if slow > 0:
+			damage *= 1 + rules.wet_charge
+	if weak_left > 0:
+		damage *= 1 + weak
+	if traits.burn > 0:
+		burn = maxf(burn, damage * traits.burn)
+		burn_left = rules.burn_time
+	if traits.poison > 0:
+		var dose: float = damage * traits.poison
+		poison = maxf(poison if poison_left > 0 else 0.0, minf((poison if poison_left > 0 else 0.0) + dose, dose * rules.poison_hits))
+		poison_left = rules.poison_time
+	if traits.slow > 0:
+		slow = maxf(slow, minf(traits.slow, rules.slow_max) * stats.get("heavy", 1.0))
+		slow_left = rules.slow_time
+	if traits.weak > 0:
+		weak = maxf(weak if weak_left > 0 else 0.0, traits.weak)
+		weak_left = rules.weak_time
+	if traits.charge > 0:
+		charge = minf(charge + traits.charge, rules.charge_max)
+		charge_left = rules.charge_time
+	if traits.quake > 0:
+		_quakes += traits.quake
+		if _quakes >= rules.stun_every:
+			_quakes = 0
+			stun(rules.stun_time)
+	if traits.push > 0 and _push_guard <= 0:
+		_push_guard = 0.5
+		progress = maxf(progress - traits.push * stats.get("heavy", 1.0), 0)
+		_place()
+	if hp - damage < max_hp * traits.execute and not stats.get("boss", false):
+		damage = hp
+	take_damage(damage, coins, crit)
 
 
-## Все живые бойцы отряда в круге.
-func heroes_near(at: Vector2, cells: float) -> Array:
-	return opponents().filter(func(hero: Fighter) -> bool: return hero.position.distance_to(at) <= cells * Arena.CELL)
-
-
-func take_damage(amount: float, attacker: Fighter = null) -> void:
-	var before := hp
-	super(amount, attacker)
+## over_time: горение и яд, от них враг не вспыхивает.
+func take_damage(amount: float, coins := 0, crit := false, over_time := false) -> void:
+	if not is_alive():
+		return
+	if not over_time:
+		_flash = 1
 	if _shown_damage == 0:
 		_damage_pause = DAMAGE_TEXT_PAUSE
-	_shown_damage += before - hp
-	if before > 0 and not is_alive():
+	_shown_damage += minf(amount, hp)
+	_crit_shown = _crit_shown or crit
+	hp = maxf(hp - amount, 0)
+	if not angry and hp < max_hp * stats.get("rage_below_hp", 0.0):
+		angry = true
+		if stats.get("boss", false) and hp > 0:
+			_say("Ставки повышены!")
+		reserve_called.emit()
+	if hp == 0:
+		extra_coins = coins
 		_show_damage()
+		_leave()
+		died.emit(self)
+
+
+## Корни и замедление от бита главного героя.
+func beat_slow(share: float, time: float) -> void:
+	if share >= 1:
+		stun_left = maxf(stun_left, time * stats.get("heavy", 1.0))
+	else:
+		slow = maxf(slow, share * stats.get("heavy", 1.0))
+		slow_left = maxf(slow_left, time)
+
+
+## Остановить. Сразу после остановки враг на миг невосприимчив, иначе он не сдвинулся бы никогда.
+func stun(time: float) -> void:
+	if _stun_guard > 0:
+		return
+	stun_left = time * stats.get("heavy", 1.0)
+	_stun_guard = stun_left + Data.elements.effects.stun_guard
 
 
 func _physics_process(delta: float) -> void:
 	if not is_alive() or GameState.phase != GameState.Phase.BATTLE:
 		return
-	if is_casting():
-		_cooldown = maxf(_cooldown - delta, 0)
-		_cast_left -= delta
-		if _cast_left <= 0:
-			_marks.clear()
-			_cast_action.call()
+	_fade_marks(delta)
+	if burn_left > 0 or poison_left > 0:
+		take_damage(((burn if burn_left > 0 else 0.0) + (poison if poison_left > 0 else 0.0)) * delta, 0, false, true)
+		if not is_alive():
+			return
+	burn_left -= delta
+	poison_left -= delta
+	if burn_left <= 0:
+		burn = 0
+	if stun_left > 0:
+		stun_left -= delta
 		return
-	var before := position
-	super(delta)
-	if absf(position.x - before.x) > 0.2:
-		facing = signf(position.x - before.x)
+	if _windup > 0:
+		_windup = maxf(_windup - delta, 0)
+		return
+	_use_special(delta)
+	var step: float = stats.speed * Arena.CELL * delta * (1 - slow)
+	if angry:
+		step *= stats.rage_speed
+	progress += step
+	_walk += step * 0.12
+	_place()
+	if progress >= Arena.path().get_baked_length():
+		hp = 0
+		_leave()
+		leaked.emit(self)
 
 
-## Крупные враги занимают больше места.
-func _keep_distance(delta: float) -> void:
-	for other: Fighter in allies():
-		if other == self:
-			continue
-		var space: float = PERSONAL_SPACE * (stats.size + other.stats.get("size", 1.0)) / 2
-		var gap := distance_to(other)
-		if gap < space:
-			var away := other.position.direction_to(position)
-			if away == Vector2.ZERO:
-				away = Vector2.UP if get_index() < other.get_index() else Vector2.DOWN
-			position += away * (space - gap) * Arena.CELL * 3 * delta
+func _fade_marks(delta: float) -> void:
+	_stun_guard -= delta
+	_push_guard -= delta
+	weak_left -= delta
+	slow_left -= delta
+	if slow_left <= 0:
+		slow = 0
+	charge_left -= delta
+	if charge_left <= 0:
+		charge = 0
 
 
-func _die() -> void:
-	for mark in _marks:
-		if is_instance_valid(mark):
-			mark.queue_free()
-	_marks.clear()
-	super()
+func _place() -> void:
+	var path := Arena.path()
+	var here := path.sample_baked(progress)
+	var way := here.direction_to(path.sample_baked(progress + 3))
+	if absf(way.x) > 0.3:
+		_facing = signf(way.x)
+	position = here + way.orthogonal() * _shift
+
+
+func _use_special(delta: float) -> void:
+	_special -= delta
+	if _special > 0:
+		return
+	if stats.has("web_every"):
+		_special = stats.web_every
+		var near := _towers().filter(func(tower: Tower) -> bool: return tower.disabled <= 0 and tower.position.distance_to(position) <= stats.web_range * Arena.CELL)
+		if not near.is_empty():
+			var tower: Tower = near.pick_random()
+			_arena.show_shot(position, tower.position, Color("f2eeff"))
+			tower.disable(stats.web_time)
+	elif stats.has("bets_every"):
+		_special = stats.bets_every
+		_place_bets()
+
+
+## Красные круги под башнями. Когда круг заполнится, башня замолчит.
+func _place_bets() -> void:
+	var towers := _towers()
+	if towers.is_empty():
+		return
+	towers.shuffle()
+	_say("Ставки сделаны!")
+	_windup = stats.bets_windup
+	for tower: Tower in towers.slice(0, int(stats.bets_targets)):
+		var mark := HitMark.new()
+		mark.setup(tower.position, 52, stats.bets_windup, self, func() -> void:
+			if is_instance_valid(tower):
+				Shockwave.burst(_arena, mark.position, 56, Color("ff4636"))
+				tower.disable(stats.bets_time))
+		_arena.effects.add_child(mark)
+
+
+func _towers() -> Array:
+	return get_tree().get_nodes_in_group("towers")
+
+
+func _say(text: String) -> void:
+	FloatingText.show_at(_arena, position - Vector2(0, radius() * 1.9), text, Color("ffd76a"), 20, 1.3)
+
+
+func _leave() -> void:
+	remove_from_group("enemies")
+	var tween := create_tween()
+	tween.tween_property(self, "modulate:a", 0.0, 0.3)
+	tween.parallel().tween_property(self, "scale", Vector2(1.2, 0.2), 0.3)
+	tween.tween_callback(queue_free)
 
 
 func _show_damage() -> void:
 	if _shown_damage >= 1:
-		FloatingText.show_at(arena, position - Vector2(0, radius() * 1.5), str(roundi(_shown_damage)), Color("f6e6c8"), 15)
+		var color := Color("ffb04a") if _crit_shown else Color("f6e6c8")
+		FloatingText.show_at(_arena, position - Vector2(0, radius() * 1.5), str(roundi(_shown_damage)), color, 21 if _crit_shown else 14)
 	_shown_damage = 0
+	_crit_shown = false
 
 
 func _process(delta: float) -> void:
 	_birth = move_toward(_birth, 1, delta * 3)
+	_flash = move_toward(_flash, 0, delta * 6)
 	if _shown_damage > 0:
 		_damage_pause -= delta
 		if _damage_pause <= 0:
 			_show_damage()
-	super(delta)
+	queue_redraw()
 
 
 func _draw() -> void:
 	var size := radius() * lerpf(0.3, 1.0, _birth)
-	Figure._draw_chip(self, Vector2(0, size * 0.95), size * 1.05, rim)
+	draw_colored_polygon(Figure._ellipse(Vector2(0, size * 0.95), Vector2(size, size * 0.36)), Color("160b12", 0.6))
 	var pose := MonsterArt.Pose.new()
 	pose.walk = _walk
-	pose.flash = _flash * 0.7
+	pose.flash = _flash * 0.5
 	pose.angry = angry
-	pose.windup = 1.0 - _cast_left / _cast_time if is_casting() else 0.0
-	pose.strike = _lunge
-	var lift := Vector2(0, -absf(sin(_walk)) * 4) + _lunge_direction * _lunge * 12
-	draw_set_transform(lift, 0, Vector2(-facing, 1))
+	pose.windup = 1.0 - _windup / stats.bets_windup if _windup > 0 else 0.0
+	draw_set_transform(Vector2(0, -absf(sin(_walk)) * 3), 0, Vector2(-_facing, 1))
 	MonsterArt.draw(self, id, Vector2.ZERO, size, pose)
 	draw_set_transform(Vector2.ZERO)
-	# У целых врагов полоски нет, чтобы толпа не превращалась в кашу. У босса она вверху поля.
+	_draw_marks(size)
+	# У целых врагов полоски нет, чтобы толпа не превращалась в кашу. У босса она внизу поля.
 	if hp < max_hp and not stats.get("boss", false):
-		var bar := Rect2(-size, -size * 1.4 - 9, size * 2, 5)
+		var bar := Rect2(-size, -size * 1.4 - 8, size * 2, 4)
 		draw_rect(bar.grow(1), Color("160b12"))
 		draw_rect(Rect2(bar.position, Vector2(bar.size.x * hp / max_hp, bar.size.y)), Color("e8434d"))
+
+
+## Видно, что на враге: огоньки, капли, искры заряда, звёзды оглушения.
+func _draw_marks(size: float) -> void:
+	var now := Time.get_ticks_msec() / 1000.0
+	if slow > 0:
+		draw_circle(Vector2.ZERO, size * 1.05, Color(Data.element_color("water"), 0.3))
+	if weak_left > 0:
+		draw_arc(Vector2.ZERO, size * 1.1, 0, TAU, 24, Color("8a7a4a", 0.9), 3, true)
+	if burn_left > 0:
+		for i in 3:
+			var at := Vector2((i - 1) * size * 0.6, -size * 0.3 + sin(now * 9 + i * 2) * 3)
+			draw_colored_polygon([at + Vector2(-4, 5), at + Vector2(0, -9 - 3 * sin(now * 15 + i)), at + Vector2(4, 5)], Color("ff8a3c", 0.9))
+	if poison_left > 0:
+		for i in 3:
+			draw_circle(Vector2((i - 1) * size * 0.5, size * 0.2 - fmod(now * 18 + i * 7, 22)), 3, Data.element_color("poison"))
+	for i in mini(floori(charge), 8):
+		draw_circle(Vector2.from_angle(TAU * i / 8 + now * 3) * size * 1.15, 2.5, Data.element_color("lightning"))
+	if stun_left > 0:
+		for i in 3:
+			var at := Vector2.from_angle(TAU * i / 3 + now * 5) * Vector2(size * 0.8, size * 0.25) - Vector2(0, size * 1.2)
+			Figure.draw_stars(self, 1, at, 5)

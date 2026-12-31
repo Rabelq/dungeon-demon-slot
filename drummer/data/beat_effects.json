@@ -1,5 +1,6 @@
 {
 	"default": "rage",
+	"shake": 1.55,
 	"effects": {
 		"rage": { "name": "Ярость: урон и скорость", "color": "#f2b84b", "strength": 0.6 },
 		"speed": { "name": "Скорострельность", "color": "#6fd0ff", "strength": 0.0, "attack_speed": 1.13 },

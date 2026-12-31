@@ -1,10 +1,9 @@
 class_name SlotMachine
 extends Control
-## Корпус автомата: рамка с лампочками, три барабана и подсветка того, что выпало.
+## Корпус автомата: рамка с лампочками, три барабана и строка выигрыша в середине.
 
 signal reel_stopped(reel: int)
 signal landed  ## Все барабаны стоят.
-signal cell_clicked(cell: int)
 
 const GAP := 4.0
 const EDGE := 22.0
@@ -13,15 +12,14 @@ const BULBS_ACROSS := 11
 
 var reels: Array[SlotReel] = []
 var rim := IDLE_RIM
-var suspense := false
+var suspense := false  ## Третий барабан крутится дольше: стихии могут совпасть.
+var held := -1  ## Закреплённый барабан.
 
 var _overlay := Control.new()
 var _coins := CPUParticles2D.new()
-var _bright: Array[int] = []  ## Клетки, которые остаются яркими. Пусто: яркие все.
-var _lines: Array[Array] = []
 var _time := 0.0
 var _flash := 0.0
-var _choosing := false
+var _won := false
 
 
 func _ready() -> void:
@@ -42,19 +40,21 @@ func is_spinning() -> bool:
 	return reels.any(func(reel: SlotReel) -> bool: return reel.spinning)
 
 
-func show_board(board: Array[String], pool: Dictionary) -> void:
+func show_symbols(symbols: Array[String]) -> void:
 	for i in 3:
-		reels[i].show_symbols(_column(board, i), pool)
+		reels[i].show_symbols(_column(symbols[i], i), SlotRules.pool(i))
 
 
-func spin_to(board: Array[String], pool: Dictionary, new_rim: Color) -> void:
+func spin_to(symbols: Array[String], new_held: int, tease: bool) -> void:
 	clear_marks()
-	rim = new_rim
+	rim = IDLE_RIM
+	held = new_held
 	_flash = 1
+	suspense = tease
 	var numbers: Dictionary = Data.slot.spin
-	var slow: float = 0.0 if SlotRules.suspense_cells(board).is_empty() else numbers.suspense
 	for i in 3:
-		reels[i].spin_to(_column(board, i), pool, numbers.stops[i], slow if i == 2 else 0.0)
+		if i != held:
+			reels[i].spin_to(_column(symbols[i], i), SlotRules.pool(i), numbers.stops[i], numbers.suspense if i == 2 and tease else 0.0)
 
 
 func finish() -> void:
@@ -63,47 +63,28 @@ func finish() -> void:
 
 
 func clear_marks() -> void:
-	_bright = []
-	_lines = []
-	_choosing = false
+	_won = false
 	suspense = false
 	_coins.emitting = false
 
 
-## Подсветить клетки, остальные притушить.
-func mark(cells: Array[int], lines: Array[Array] = [], choosing := false) -> void:
-	_bright = cells
-	_lines = lines
-	_choosing = choosing
-
-
 func celebrate(coins: int) -> void:
 	_flash = 1
+	_won = true
 	_coins.amount = coins
 	_coins.restart()
 
 
-func cell_rect(cell: int) -> Rect2:
-	var at := Vector2(cell % 3, floori(cell / 3.0))
-	return Rect2(Vector2(EDGE, EDGE) + at * Vector2(SlotReel.CELL + GAP, SlotReel.CELL), Vector2.ONE * SlotReel.CELL)
-
-
-func _column(board: Array[String], reel: int) -> Array[String]:
-	return [board[reel], board[reel + 3], board[reel + 6]]
+## Нужный символ в середине, соседи случайные.
+func _column(symbol: String, reel: int) -> Array[String]:
+	return [SlotRules.pick(SlotRules.pool(reel)), symbol, SlotRules.pick(SlotRules.pool(reel))]
 
 
 func _on_reel_stopped(reel: int) -> void:
 	reel_stopped.emit(reel)
 	if not is_spinning():
-		clear_marks()
+		suspense = false
 		landed.emit()
-
-
-func _gui_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		for cell in 9:
-			if cell_rect(cell).has_point(event.position):
-				cell_clicked.emit(cell)
 
 
 func _process(delta: float) -> void:
@@ -144,7 +125,7 @@ func _draw_bulbs(track: Rect2) -> void:
 		var lit: bool
 		if spinning:
 			lit = posmod(i - int(_time * (30 if suspense else 16)), 4) < 2
-		elif _lines:
+		elif _won:
 			lit = (i + int(_time * 7)) % 2 == 0
 		else:
 			lit = posmod(i - int(_time * 2.5), 5) == 0
@@ -154,27 +135,18 @@ func _draw_bulbs(track: Rect2) -> void:
 
 
 func _draw_overlay() -> void:
-	if suspense:
+	var line := Rect2(EDGE, size.y / 2 - SlotReel.CELL / 2 + 2, size.x - EDGE * 2, SlotReel.CELL - 4)
+	# Соседние символы притушены: считается только средняя строка.
+	_overlay.draw_rect(Rect2(EDGE, EDGE, line.size.x, line.position.y - EDGE), Color(0.05, 0.02, 0.04, 0.6))
+	_overlay.draw_rect(Rect2(EDGE, line.end.y, line.size.x, size.y - EDGE - line.end.y), Color(0.05, 0.02, 0.04, 0.6))
+	var pulse := 0.5 + 0.5 * sin(_time * 9)
+	_overlay.draw_rect(line, Color(SymbolArt.GOLD, 0.5 + 0.5 * pulse if _won else 0.7), false, 5 if _won else 2)
+	if suspense and not reels[1].spinning:
 		var column := Rect2(reels[2].position, reels[2].size)
 		_overlay.draw_rect(column.grow(1), Color(SymbolArt.GOLD, 0.6 + 0.4 * sin(_time * 22)), false, 4)
-	if _bright:
-		var pulse := 0.5 + 0.5 * sin(_time * 7)
-		for cell in 9:
-			var rect := cell_rect(cell)
-			if suspense and cell % 3 == 2:
-				continue
-			if cell not in _bright:
-				_overlay.draw_rect(rect, Color(0.05, 0.02, 0.04, 0.62))
-			elif _choosing or suspense or _lines:
-				_overlay.draw_rect(rect.grow(-3), Color(SymbolArt.GOLD, 0.45 + 0.55 * pulse), false, 3)
-			else:
-				_overlay.draw_rect(rect.grow(-3), Color(rim.lightened(0.2), 0.9), false, 3)
-	for line in _lines:
-		var from := cell_rect(line[0]).get_center()
-		var to := cell_rect(line[2]).get_center()
-		var beyond := (to - from).normalized() * 36
-		_overlay.draw_line(from - beyond, to + beyond, Color(SymbolArt.GOLD, 0.3), 14, true)
-		_overlay.draw_line(from - beyond, to + beyond, Color("fff0bd", 0.85), 4, true)
+	if held >= 0:
+		var column := Rect2(reels[held].position, reels[held].size)
+		_overlay.draw_rect(column.grow(-1), Color("7fd0ff", 0.9), false, 4)
 
 
 func _setup_coins() -> void:

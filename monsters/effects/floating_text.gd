@@ -9,7 +9,8 @@ static func show_at(arena: Arena, at: Vector2, line: String, color: Color, font_
 	var label := FloatingText.new()
 	label.text = line
 	label.size = BOX
-	label.position = (at - BOX / 2).clamp(Vector2(-60, 40), Arena.SIZE - BOX + Vector2(60, 0))
+	label.scale = arena.text_scale()
+	label.position = at - BOX / 2 * label.scale
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -19,6 +20,6 @@ static func show_at(arena: Arena, at: Vector2, line: String, color: Color, font_
 	label.add_theme_font_size_override("font_size", font_size)
 	arena.effects.add_child(label)
 	var tween := label.create_tween()
-	tween.tween_property(label, "position:y", label.position.y - 26, time)
+	tween.tween_property(label, "position:y", label.position.y - 26 * label.scale.y, time)
 	tween.parallel().tween_property(label, "modulate:a", 0.0, time * 0.4).set_delay(time * 0.6)
 	tween.tween_callback(label.queue_free)

@@ -40,9 +40,13 @@ func is_running() -> bool:
 	return player.playing
 
 
+## Без звуковой карты (автотесты, прогон баланса) музыка стоит на месте, время идёт по кадрам.
 ## Зовёт барабанщик раз в кадр, чтобы время и удары считались в одном порядке.
 func advance(delta: float) -> void:
 	_time += delta
+	beat = chart.to_beats(_time)
+	if AudioServer.get_driver_name() == "Dummy":
+		return
 	var error := wrapf(_heard() - _time, -_length / 2, _length / 2)
 	_time += error if absf(error) > JUMP else error * minf(delta * PULL, 1)
 	beat = chart.to_beats(_time)

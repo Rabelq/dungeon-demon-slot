@@ -22,7 +22,7 @@ var effect_id: String = effects.default  ## Сменить можно в люб�
 var chart := BeatChart.new()
 var clock := BeatClock.new()
 var buffed := false
-var shake_scale := 1.0
+var shake_scale: float = effects.shake  ## Сила тряски, Max выбрал 155%.
 
 var _color := GOLD
 var _look: Dictionary
@@ -64,6 +64,7 @@ func _exit_tree() -> void:
 
 
 func _process(delta: float) -> void:
+	delta /= Engine.time_scale  # Музыка не ускоряется вместе с боем.
 	if clock.is_running():
 		clock.advance(delta)
 		play_to(clock.beat)

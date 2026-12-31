@@ -81,7 +81,7 @@ func _show_tar(map: Dictionary) -> void:
 
 static func mod_text(mod: Dictionary) -> String:
 	var parts: Array[String] = []
-	for change: Array in [["hp", "здоровье врагов"], ["damage", "урон врагов"], ["speed", "скорость врагов"], ["attack_speed", "частота ударов врагов"], ["gold", "золото"]]:
+	for change: Array in [["hp", "здоровье врагов"], ["damage", "урон врагов"], ["speed", "скорость врагов"], ["attack_speed", "частота умений врагов"], ["gold", "золото"]]:
 		if mod.has(change[0]):
 			parts.append("%s %+d%%" % [change[1], roundi((mod[change[0]] - 1) * 100)])
 	for change: Array in [["spins", "крутки на старте"], ["tar", "дёготь"]]:
