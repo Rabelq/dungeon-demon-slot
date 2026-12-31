@@ -20,6 +20,9 @@ signal wave_cleared(wave: int)
 # Отряд сообщает, слушает слот: игрок смотрит на этого воина. Пусто, если ни на кого.
 signal unit_inspected(unit: Dictionary)
 
+# Монстры сообщают: с врага выпала вещь, она уже у игрока. at: точка поля.
+signal item_found(item: Dictionary, at: Vector2)
+
 # Хайдаут сообщает, слушает база: герой вошёл в портал.
 signal map_entered(difficulty: int)
 

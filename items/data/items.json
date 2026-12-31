@@ -1,0 +1,78 @@
+{
+  "stash_size": 40,
+  "bag_size": 4,
+  "slots": {
+    "sticks": { "name": "Палочки", "empty": "Обычные палочки" },
+    "drums": { "name": "Барабаны", "empty": "Старые барабаны" },
+    "mask": { "name": "Маска", "empty": "Без маски" },
+    "coat": { "name": "Наряд", "empty": "Рабочая одежда" }
+  },
+  "rarities": {
+    "common": { "name": "Обычная", "color": "#c9bfae", "buffs": 0, "power": 1.0, "price": 5 },
+    "rare": { "name": "Редкая", "color": "#5aa9ff", "buffs": 1, "power": 1.15, "price": 15 },
+    "epic": { "name": "Эпическая", "color": "#b673ff", "buffs": 2, "power": 1.35, "price": 50 },
+    "legendary": { "name": "Легендарная", "color": "#ffab2e", "buffs": 3, "power": 1.7, "price": 200 },
+    "demonic": { "name": "Демоническая", "color": "#ff3b4e", "buffs": 3, "power": 2.0, "price": 600 }
+  },
+  "buffs": {
+    "strength": { "text": "+%d%% к силе «тудун»", "percent": true, "range": [0.06, 0.12] },
+    "attack_speed": { "text": "+%d%% к скорости башен на «тудун»", "percent": true, "range": [0.1, 0.2] },
+    "damage": { "text": "+%d%% к урону башен на «тудун»", "percent": true, "range": [0.1, 0.2] },
+    "enemy_slow": { "text": "«Тудун» замедляет врагов на %d%%", "percent": true, "range": [0.08, 0.15] },
+    "enemy_damage": { "text": "«Тудун» снимает врагам %d%% здоровья", "percent": true, "range": [0.02, 0.04] },
+    "hp": { "text": "+%d к здоровью барабанщика", "range": [8, 15] },
+    "coins": { "text": "+%d%% монет с врагов", "percent": true, "range": [0.05, 0.1] },
+    "gold": { "text": "+%d%% золота за карту", "percent": true, "range": [0.06, 0.12] },
+    "luck": { "text": "+%d%% к шансу найти вещь", "percent": true, "range": [0.1, 0.2] },
+    "spins": { "text": "Круток на старте: +%d", "range": [1, 1], "only_named": true }
+  },
+  "beat_rules": { "slow_time": 1.5, "slow_max": 0.6, "boss_damage": 0.2 },
+  "items": {
+    "oak_sticks": { "name": "Дубовые палочки", "slot": "sticks", "effect": "rage", "main": { "strength": 0.05 } },
+    "bone_sticks": { "name": "Костяные палочки", "slot": "sticks", "effect": "speed", "main": { "attack_speed": 0.08 } },
+    "iron_mallets": { "name": "Чугунные колотушки", "slot": "sticks", "effect": "damage", "main": { "damage": 0.08 } },
+
+    "barrel_drums": { "name": "Барабаны из бочек", "slot": "drums", "main": { "strength": 0.05 } },
+    "copper_drums": { "name": "Медные литавры", "slot": "drums", "main": { "enemy_slow": 0.06 } },
+    "skin_drums": { "name": "Барабаны из шкуры огра", "slot": "drums", "main": { "enemy_damage": 0.01 } },
+
+    "goat_mask": { "name": "Козлиная маска", "slot": "mask", "main": { "damage": 0.08 } },
+    "joker_mask": { "name": "Маска шута", "slot": "mask", "main": { "luck": 0.08 } },
+    "beak_mask": { "name": "Чумной клюв", "slot": "mask", "main": { "attack_speed": 0.08 } },
+
+    "leather_coat": { "name": "Кожаный жилет", "slot": "coat", "main": { "hp": 8 } },
+    "dealer_vest": { "name": "Жилет дилера", "slot": "coat", "main": { "coins": 0.05 } },
+    "gold_cape": { "name": "Плащ с позолотой", "slot": "coat", "main": { "gold": 0.06 } },
+
+    "root_sticks": { "name": "Палочка Древа", "slot": "sticks", "rarity": "legendary", "bosses": ["croupier"],
+      "about": "Под жёсткий бит корни держат всех врагов", "effect": "roots",
+      "main": { "strength": 0.1 }, "buffs": ["enemy_damage", "damage", "strength"] },
+    "croupier_tails": { "name": "Фрак Крупье", "slot": "coat", "rarity": "legendary", "bosses": ["croupier"],
+      "about": "В рукаве ещё одна крутка",
+      "main": { "hp": 12 }, "buffs": ["spins", "coins", "gold"] },
+    "lucky_skull": { "name": "Череп удачи", "slot": "mask", "rarity": "legendary", "bosses": ["croupier"],
+      "about": "Казино всегда в выигрыше, но не сегодня",
+      "main": { "luck": 0.15 }, "buffs": ["luck", "coins", "attack_speed"] },
+
+    "baphomet_sticks": { "name": "Палочки Бафомета", "slot": "sticks", "rarity": "demonic", "bosses": ["croupier"],
+      "about": "Поле горит, и бит горит вместе с ним", "demon": "inferno",
+      "main": { "damage": 0.1 }, "buffs": ["enemy_damage", "damage", "strength"] },
+    "drowned_drums": { "name": "Барабаны утопленника", "slot": "drums", "rarity": "demonic", "bosses": ["croupier"],
+      "about": "Медленный бит со дна, враги вязнут в нём", "demon": "abyss",
+      "main": { "strength": 0.08 }, "buffs": ["enemy_slow", "strength", "hp"] },
+    "storm_mask": { "name": "Маска грозы", "slot": "mask", "rarity": "demonic", "bosses": ["croupier"],
+      "about": "Быстрый бит, и молнии бьют в такт", "demon": "storm",
+      "main": { "attack_speed": 0.1 }, "buffs": ["attack_speed", "strength", "luck"] }
+  },
+  "demons": {
+    "inferno": { "name": "Инферно", "effect": "inferno", "track": "inferno", "fx": "fire" },
+    "abyss": { "name": "Бездна", "effect": "abyss", "track": "abyss", "fx": "ice" },
+    "storm": { "name": "Гроза", "effect": "storm", "track": "storm", "fx": "lightning" }
+  },
+  "drops": {
+    "_о_шансах": "Доля от 1 за одного убитого. Проверка от самой редкой к обычной, выпадает не больше одной вещи. tier_growth: во сколько раз шанс больше с каждым тиром карты. Вещи с bosses падают только с этих боссов.",
+    "tier_growth": 1.1,
+    "monster": { "common": 0.015, "rare": 0.003, "epic": 0.0003 },
+    "boss": { "common": 0.45, "rare": 0.25, "epic": 0.07, "legendary": 0.02, "demonic": 0.004 }
+  }
+}

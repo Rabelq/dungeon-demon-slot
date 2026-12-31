@@ -9,6 +9,7 @@ var waves: Dictionary
 var slot: Dictionary
 var hideout: Dictionary
 var atlas: Dictionary
+var items: Dictionary  ## Вещи барабанщика, правила в items/items.gd.
 
 var _first_map_level := 0
 
@@ -22,6 +23,7 @@ func _ready() -> void:
 	slot = _load("res://slot/data/slot.json")
 	hideout = _load("res://hideout/data/hideout.json")
 	atlas = _load("res://hideout/data/atlas.json")
+	items = _load("res://items/data/items.json")
 	_add_map_levels()
 
 

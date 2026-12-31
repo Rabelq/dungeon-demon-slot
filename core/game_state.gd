@@ -20,12 +20,18 @@ var maps_done: Array[String] = []  ## Пройденные карты атлас
 var tar := 0  ## Адский дёготь, им мажут карты.
 var map_mods: Dictionary = {}  ## Намазанные карты: { карта: [усиления] }.
 
+# Вещи барабанщика, менять через Items.
+var stash: Array[Dictionary] = []
+var bag: Array[Dictionary] = []
+var worn: Dictionary = {}
+
 # Меняет только отряд. Сначала места на поле, затем ячейки внизу. Пустое место: {}.
 # Воин: { warrior, substance, tier, worth }, правила в squad/units.gd.
 var places: Array[Dictionary] = []
 
 
 func _ready() -> void:
+	Items.clear()
 	Events.enemy_died.connect(_on_enemy_died)
 	Events.wave_cleared.connect(_on_wave_cleared)
 	Events.enemy_leaked.connect(_on_enemy_leaked)
@@ -48,6 +54,7 @@ func reset_progress() -> void:
 	maps_done.clear()
 	tar = 0
 	map_mods.clear()
+	Items.clear()
 	Events.state_changed.emit()
 
 
@@ -58,7 +65,7 @@ func start_run(new_difficulty: int) -> void:
 	run_gold = 0
 	victory = false
 	slot_busy = false
-	hero_hp = int(Data.heroes.main_hero.hp)
+	hero_hp = hero_max_hp()
 	places.clear()
 	for i in pad_count() + int(Data.field.bench):
 		places.append({})
@@ -66,12 +73,17 @@ func start_run(new_difficulty: int) -> void:
 	var start_spins := int(Data.slot.start_spins)
 	for upgrade in owned_upgrades("spins"):
 		start_spins += int(upgrade.value)
+	start_spins += int(Items.bonus("spins"))
 	start_spins += int(Data.waves.difficulties[difficulty].get("spins", 0))
 	coins = 0
 	for i in maxi(start_spins, 1):
 		coins += _price_after(i)
 	Events.run_started.emit()
 	Events.state_changed.emit()
+
+
+func hero_max_hp() -> int:
+	return int(Data.heroes.main_hero.hp + Items.bonus("hp"))
 
 
 func start_wave() -> void:

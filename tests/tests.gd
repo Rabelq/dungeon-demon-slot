@@ -671,4 +671,5 @@ func _reset_progress() -> void:
 	GameState.maps_done.clear()
 	GameState.tar = 0
 	GameState.map_mods.clear()
+	Items.clear()
 	Atlas.refresh_levels()
