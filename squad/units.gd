@@ -124,10 +124,14 @@ static func traits_text(id: String) -> String:
 	return ", ".join(lines)
 
 
-## Сливаются сами: три одинаковых воина с одним веществом и тиром.
+## Сливаются сами: три одинаковых воина одной стихии и тира, бафы могут быть разными. У сплавов совпасть должен весь сплав.
 static func same(a: Dictionary, b: Dictionary) -> bool:
 	return not a.is_empty() and not b.is_empty() and a.tier < int(Data.heroes.scaling.max_tier) \
-		and a.warrior == b.warrior and a.substance == b.substance and a.tier == b.tier
+		and a.warrior == b.warrior and a.tier == b.tier and _merge_key(a.substance) == _merge_key(b.substance)
+
+
+static func _merge_key(id: String) -> String:
+	return id if is_alloy(id) else elements(id)[0]
 
 
 ## Сплавляются вручную: два одинаковых воина одного тира, ещё не сплавленные. Вещества любые.
@@ -157,10 +161,19 @@ static func find_merge() -> Array[int]:
 	return []
 
 
-## Один воин на тир выше, вещество сохраняется.
+## Один воин на тир выше. Вещество то, которого среди троих больше.
+## Все разные: первое не слабое, а первыми идут те, кто стоял на поле.
 static func merged(units: Array) -> Dictionary:
 	var result: Dictionary = units[0].duplicate()
 	result.tier += 1
+	var best := -1
+	for unit: Dictionary in units:
+		var count := units.filter(func(other: Dictionary) -> bool: return other.substance == unit.substance).size()
+		var value := count * 2 + int(not is_weak(unit.substance))
+		# Двое одинаковых всегда важнее одного, даже если они слабые.
+		if value > best:
+			best = value
+			result.substance = unit.substance
 	result.worth = units.reduce(func(sum: int, unit: Dictionary) -> int: return sum + unit.worth, 0)
 	return result
 

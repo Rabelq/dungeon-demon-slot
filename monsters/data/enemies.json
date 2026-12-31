@@ -1,16 +1,16 @@
 {
   "beetle": { "name": "Жук", "about": "Быстрый, идёт толпой", "size": 0.62,
-    "hp": 42, "bite": 4, "speed": 1.9, "coins": 1, "spawn_interval": 0.45 },
+    "hp": 59, "bite": 4, "speed": 1.9, "coins": 1, "spawn_interval": 0.45 },
   "spider": { "name": "Паук", "about": "Опутывает башни, они молчат", "size": 0.75,
-    "hp": 80, "bite": 6, "speed": 1.4, "coins": 2, "spawn_interval": 0.8,
+    "hp": 110, "bite": 6, "speed": 1.4, "coins": 2, "spawn_interval": 0.8,
     "web_every": 5.0, "web_range": 2.6, "web_time": 1.6 },
   "orc": { "name": "Орк", "about": "Раненый бежит быстрее", "size": 0.85,
-    "hp": 150, "bite": 10, "speed": 1.25, "coins": 2, "spawn_interval": 0.8,
+    "hp": 210, "bite": 10, "speed": 1.25, "coins": 2, "spawn_interval": 0.8,
     "rage_below_hp": 0.5, "rage_speed": 1.5 },
   "ogre": { "name": "Огр", "about": "Туша: замедлить и оглушить трудно", "size": 1.15,
-    "hp": 470, "bite": 25, "speed": 0.9, "coins": 6, "spawn_interval": 2.0, "heavy": 0.4 },
+    "hp": 660, "bite": 25, "speed": 0.9, "coins": 6, "spawn_interval": 2.0, "heavy": 0.4 },
   "croupier": { "name": "Крупье", "about": "Босс: ставками выключает башни", "size": 1.45, "boss": true,
-    "hp": 8000, "bite": 100, "speed": 0.62, "coins": 30, "spawn_interval": 1.0, "heavy": 0.25,
+    "hp": 11200, "bite": 100, "speed": 0.62, "coins": 30, "spawn_interval": 1.0, "heavy": 0.25,
     "bets_every": 6.0, "bets_targets": 3, "bets_windup": 1.4, "bets_time": 3.0,
     "rage_below_hp": 0.5, "rage_speed": 1.35, "rage_reserve": 10 }
 }

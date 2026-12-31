@@ -236,6 +236,32 @@ func _test_board() -> void:
 			squad.move(pads, 3)
 	check(GameState.places[3].get("tier", 0) == 2 and GameState.places.filter(func(unit: Dictionary) -> bool: return unit.get("warrior", "") == "mage").size() == 1, "три одинаковых слились на поле в тир 2")
 
+	# Все трое уже стоят на поле, бафы разные.
+	for i in 3:
+		Events.unit_rolled.emit("trickster", "water", ["lightning", "ice", "poison"][i])
+		if not GameState.places[pads].is_empty():
+			squad.move(pads, 10 + i)
+	check(GameState.places[10].get("tier", 0) == 2 and GameState.places[11].is_empty() and GameState.places[12].is_empty(), "три Шулера воды с разными бафами слились прямо на поле")
+	squad.sell(10)
+
+	# Во время волны стоящих на поле не трогают, новых ставить можно.
+	Events.unit_rolled.emit("blade", "fire", "dark")
+	Events.unit_rolled.emit("tank", "fire", "dark")
+	GameState.start_wave()
+	await _drag(_place_screen(3), _place_screen(8))
+	check(GameState.places[3].get("warrior", "") == "mage" and GameState.places[8].is_empty(), "во время волны с места на место не переставить")
+	await _drag(_place_screen(pads), _place_screen(3))
+	check(GameState.places[3].warrior == "mage", "и заменить стоящего нельзя")
+	squad.sell(3)
+	check(not GameState.places[3].is_empty(), "и продать стоящего нельзя")
+	var newcomer: String = GameState.places[pads].warrior
+	await _drag(_place_screen(pads), _place_screen(8))
+	check(GameState.places[8].get("warrior", "") == newcomer, "новый воин из ячейки на пустое место встаёт")
+	GameState.phase = GameState.Phase.PREP
+	main.get_node("Map/Monsters")._clear()
+	await _drag(_place_screen(8), _place_screen(9))
+	check(GameState.places[9].get("warrior", "") == newcomer, "после волны переставлять снова можно")
+
 	var coins := GameState.coins
 	await _drag(_place_screen(3), Vector2(392, 72) + SquadBoard.SELL.get_center())
 	check(GameState.places[3].is_empty() and GameState.coins == coins + 15, "мага из трёх продали за 15 монет")
@@ -364,7 +390,20 @@ func _count_hits(main: Node) -> float:
 func _test_beat() -> void:
 	print("Баф под бит")
 	var main := _battle()
-	main.get_node("Map/Squad").hero.drummer.stop()  # Баф здесь включает сам тест.
+	var squad: Squad = main.get_node("Map/Squad")
+	var drummer: Drummer = squad.hero.drummer
+	check(drummer.clock.is_running() and squad.beat == 0, "музыка играет с начала карты")
+	drummer.start(drummer.chart.phase_start("buff") - 1)
+	await _frames(40)
+	check(squad.beat == 0.6, "«тудун» барабанщика усиливает башни")
+	await _frames(int(drummer.chart.to_seconds(9) * 60))
+	check(squad.beat == 0, "бит стих, баф пропал")
+	drummer.start(drummer.chart.phase_start("buff") + 1)
+	await _frames(5)
+	GameState.enter_hideout()
+	check(not drummer.clock.is_running() and squad.beat == 0, "в хайдауте музыки и бафа нет")
+	main._new_run(0)
+	drummer.stop()  # Дальше баф включает сам тест.
 	GameState.start_wave()
 	main.get_node("Map/Monsters")._clear()
 	_enemy(main, "ogre", 0).stats.speed = 0.0  # Чтобы волна не кончилась.

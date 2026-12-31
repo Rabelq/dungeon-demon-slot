@@ -35,9 +35,24 @@ func _ready() -> void:
 	Events.beat_buff_ended.connect(_set_beat.bind(0.0))
 
 
+## Пока идёт волна, тех, кто уже стоит на поле, не трогают. Новых из ячеек ставить можно.
+func is_locked(place: int) -> bool:
+	return GameState.phase == GameState.Phase.BATTLE and place < GameState.pad_count()
+
+
+## Можно ли перенести воина. Обмен сдвинул бы и того, кто стоит на поле.
+func can_move(from: int, to: int) -> bool:
+	return from != to and not GameState.places[from].is_empty() and not is_locked(from) \
+		and (GameState.places[to].is_empty() or not is_locked(to))
+
+
+func can_fuse(from: int, to: int) -> bool:
+	return not is_locked(from) and Units.can_fuse(GameState.places[from], GameState.places[to])
+
+
 ## Сплавить двух воинов в одного на месте второго. Дальше он может сразу слиться в тройку.
 func fuse(from: int, to: int) -> void:
-	if not Units.can_fuse(GameState.places[from], GameState.places[to]):
+	if not can_fuse(from, to):
 		return
 	var unit := Units.fused(GameState.places[from], GameState.places[to])
 	GameState.places[from] = {}
@@ -53,7 +68,7 @@ func fuse(from: int, to: int) -> void:
 
 ## Переставить воина. Если место занято, воины меняются местами.
 func move(from: int, to: int) -> void:
-	if from == to or GameState.places[from].is_empty():
+	if not can_move(from, to):
 		return
 	var unit := GameState.places[from]
 	GameState.places[from] = GameState.places[to]
@@ -65,7 +80,7 @@ func move(from: int, to: int) -> void:
 
 func sell(from: int) -> void:
 	var unit := GameState.places[from]
-	if unit.is_empty():
+	if unit.is_empty() or is_locked(from):
 		return
 	GameState.places[from] = {}
 	_sync()

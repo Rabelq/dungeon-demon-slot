@@ -109,6 +109,9 @@ func _press() -> void:
 			_put(from, place)
 		return
 	if not _unit(place).is_empty():
+		if squad.is_locked(place):
+			_say_locked()
+			return
 		_pressed = place
 		_press_at = _mouse
 	elif _mouse.y < Arena.VIEW.y:
@@ -133,10 +136,16 @@ func _release() -> void:
 
 ## Одинаковые воины сплавляются, остальные меняются местами.
 func _put(from: int, to: int) -> void:
-	if Units.can_fuse(_unit(from), _unit(to)):
+	if squad.can_fuse(from, to):
 		squad.fuse(from, to)
-	else:
+	elif squad.can_move(from, to):
 		squad.move(from, to)
+	elif from != to:
+		_say_locked()
+
+
+func _say_locked() -> void:
+	SquadEffect.popup(squad.arena, squad.arena.to_field(Vector2(Arena.VIEW.x / 2, 250)), "Идёт волна: на поле не переставить", Color("ffb09a"), 22, 1.6)
 
 
 func _drop() -> void:
@@ -152,10 +161,10 @@ func _held() -> int:
 
 func _process(delta: float) -> void:
 	_time += delta
-	# Выбранного могли слить или продать.
-	if selected >= 0 and _unit(selected).is_empty():
+	# Выбранного могли слить или продать, а ещё могла начаться волна.
+	if selected >= 0 and (_unit(selected).is_empty() or squad.is_locked(selected)):
 		selected = -1
-	if _pressed >= 0 and _unit(_pressed).is_empty():
+	if _pressed >= 0 and (_unit(_pressed).is_empty() or squad.is_locked(_pressed)):
 		_pressed = -1
 		_dragging = false
 	var looked: Dictionary = _unit(_held() if _held() >= 0 else place_at(_mouse))

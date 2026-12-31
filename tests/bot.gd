@@ -72,7 +72,12 @@ func _place() -> bool:
 				return true
 		for pad: int in _pads:
 			if score(GameState.places[pad]) * 1.1 < score(GameState.places[i]):
-				squad.move(pad, i) if not Units.can_fuse(GameState.places[pad], GameState.places[i]) else squad.fuse(i, pad)
+				if squad.can_fuse(i, pad):
+					squad.fuse(i, pad)
+				elif squad.can_move(i, pad):
+					squad.move(i, pad)
+				else:
+					continue
 				return true
 	return false
 
@@ -85,7 +90,7 @@ func _fuse() -> bool:
 	var best_gain := 0.0
 	for a in GameState.places.size():
 		for b in a:
-			if Units.can_fuse(GameState.places[a], GameState.places[b]):
+			if squad.can_fuse(a, b):
 				var gain := score(Units.fused(GameState.places[a], GameState.places[b])) - maxf(score(GameState.places[a]), score(GameState.places[b]))
 				if gain > best_gain:
 					best = [a, b]
