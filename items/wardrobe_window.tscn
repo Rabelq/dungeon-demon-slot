@@ -1,0 +1,10 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://items/items_window.gd" id="1"]
+
+[node name="ItemsWindow" type="ColorRect"]
+visible = false
+script = ExtResource("1")
+title = "Гардероб"
+line = "Встань к зеркалу, рогатый. Посмотрим, на что ты способен."
+with_worn = true

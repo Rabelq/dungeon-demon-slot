@@ -142,13 +142,13 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
-	if _squad.beat > 0:
+	if _squad.beat_on:
 		var pulse := 0.5 + 0.5 * sin(_time * 14)
 		Art.dot(self, Art.Dot.GLOW, Vector2(0, 14), Vector2(RADIUS * (5.0 + 0.5 * pulse), RADIUS * (3.9 + 0.4 * pulse)), Color("ffc23a", 0.95))
 		draw_set_transform(Vector2(0, 14), 0, Vector2(1, WarriorArt.SQUASH))
 		draw_arc(Vector2.ZERO, RADIUS * (1.45 + 0.12 * pulse), 0, TAU, 40, Color("ffe9a0", 0.9), 3, true)
 		draw_set_transform(Vector2.ZERO)
-	var bounce := absf(sin(_time * 7)) * 7 if _squad.beat > 0 else sin(_time * 2.2) * 1.2
+	var bounce := absf(sin(_time * 7)) * 7 if _squad.beat_on else sin(_time * 2.2) * 1.2
 	# Замах виден перед самым ударом.
 	var ready_to_hit := _strike == 0 and _cooldown > 0 and _cooldown < 0.16 and GameState.phase == GameState.Phase.BATTLE
 	WarriorArt.draw(self, unit, Vector2.ZERO, RADIUS, _aim, -1.0 if ready_to_hit else _strike, bounce)

@@ -29,6 +29,8 @@ func _ready() -> void:
 	%ToHideoutButton.pressed.connect(GameState.enter_hideout)
 	%LeaveButton.pressed.connect(GameState.enter_hideout)
 	Events.map_entered.connect(_new_run)
+	add_child(BagWindow.new())
+	$Map/View/Arena.add_child(DemonFx.new())
 	Events.state_changed.connect(_refresh)
 	Events.run_ended.connect(_show_result)
 	if ResourceLoader.exists(CHEATS):
@@ -58,6 +60,8 @@ func _show_result(victory: bool) -> void:
 	%ResultTitle.text = "Победа!" if victory else "Главный герой пал"
 	var passed := GameState.wave if victory else GameState.wave - 1
 	%ResultText.text = "Пройдено волн: %d из %d\nЗолота за карту: %d" % [passed, GameState.last_wave(), GameState.run_gold]
+	if not GameState.run_items.is_empty():
+		%ResultText.text += "\nНайдено: " + ", ".join(GameState.run_items.map(func(item: Dictionary) -> String: return Items.info(item).name))
 	if GameState.upgrades.size() < Data.slot.upgrades.size():
 		var missing := GameState.upgrade_price() - GameState.gold
 		%ResultText.text += "\n\nХватает на улучшение у Механика!" if missing <= 0 else "\n\nДо улучшения у Механика: %d" % missing

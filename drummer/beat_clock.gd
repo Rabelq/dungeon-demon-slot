@@ -19,11 +19,17 @@ var _length := 0.0
 
 func setup(new_chart: BeatChart) -> void:
 	chart = new_chart
-	var stream: AudioStreamOggVorbis = load(TRACK)
+	set_track(TRACK)
+	add_child(player)
+
+
+## Другая музыка. Играть начнёт со следующего start().
+func set_track(path: String) -> void:
+	player.stop()
+	var stream: AudioStreamOggVorbis = load(path)
 	stream.loop = true
 	_length = stream.get_length()
 	player.stream = stream
-	add_child(player)
 
 
 func start(from_beat := 0.0) -> void:

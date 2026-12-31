@@ -1,0 +1,225 @@
+{
+ "_о_файле": "Собрано drummer/music/make_demon_tracks.py, руками не править.",
+ "bpm": 150,
+ "offset": 0.0,
+ "cycle_beats": 32,
+ "phases": [
+  {
+   "id": "calm",
+   "from": 0,
+   "name": "Затишье"
+  },
+  {
+   "id": "build",
+   "from": 8,
+   "name": "Бит нарастает"
+  },
+  {
+   "id": "signal",
+   "from": 20,
+   "name": "Тун-тун-тун..."
+  },
+  {
+   "id": "buff",
+   "from": 24,
+   "name": "ТУДУН!"
+  }
+ ],
+ "hits": [
+  {
+   "beat": 0,
+   "power": 0.25,
+   "drum": "left"
+  },
+  {
+   "beat": 3,
+   "power": 0.25,
+   "drum": "right"
+  },
+  {
+   "beat": 4,
+   "power": 0.25,
+   "drum": "left"
+  },
+  {
+   "beat": 7,
+   "power": 0.25,
+   "drum": "right"
+  },
+  {
+   "beat": 8.0,
+   "power": 0.3,
+   "drum": "left"
+  },
+  {
+   "beat": 8.75,
+   "power": 0.32,
+   "drum": "right"
+  },
+  {
+   "beat": 9.5,
+   "power": 0.33999999999999997,
+   "drum": "left"
+  },
+  {
+   "beat": 10.25,
+   "power": 0.36,
+   "drum": "right"
+  },
+  {
+   "beat": 11.0,
+   "power": 0.38,
+   "drum": "left"
+  },
+  {
+   "beat": 11.75,
+   "power": 0.4,
+   "drum": "right"
+  },
+  {
+   "beat": 12.5,
+   "power": 0.42,
+   "drum": "left"
+  },
+  {
+   "beat": 13.25,
+   "power": 0.44,
+   "drum": "right"
+  },
+  {
+   "beat": 14.0,
+   "power": 0.45999999999999996,
+   "drum": "left"
+  },
+  {
+   "beat": 14.75,
+   "power": 0.48,
+   "drum": "right"
+  },
+  {
+   "beat": 15.5,
+   "power": 0.5,
+   "drum": "left"
+  },
+  {
+   "beat": 16.25,
+   "power": 0.52,
+   "drum": "right"
+  },
+  {
+   "beat": 17.0,
+   "power": 0.54,
+   "drum": "left"
+  },
+  {
+   "beat": 17.75,
+   "power": 0.56,
+   "drum": "right"
+  },
+  {
+   "beat": 18.5,
+   "power": 0.5800000000000001,
+   "drum": "left"
+  },
+  {
+   "beat": 19.25,
+   "power": 0.6,
+   "drum": "right"
+  },
+  {
+   "beat": 20.0,
+   "power": 0.8,
+   "drum": "left",
+   "word": "ТУН"
+  },
+  {
+   "beat": 21.0,
+   "power": 0.85,
+   "drum": "right",
+   "word": "ТУН"
+  },
+  {
+   "beat": 22.0,
+   "power": 0.9,
+   "drum": "left",
+   "word": "ТУН"
+  },
+  {
+   "beat": 23.5,
+   "power": 0.8,
+   "drum": "right",
+   "word": "ТУ"
+  },
+  {
+   "beat": 24.0,
+   "power": 1.0,
+   "drum": "both",
+   "word": "ДУН!"
+  },
+  {
+   "beat": 25,
+   "power": 0.5,
+   "drum": "left"
+  },
+  {
+   "beat": 25.5,
+   "power": 0.5,
+   "drum": "right"
+  },
+  {
+   "beat": 26,
+   "power": 0.7,
+   "drum": "both"
+  },
+  {
+   "beat": 27,
+   "power": 0.5,
+   "drum": "right"
+  },
+  {
+   "beat": 27.5,
+   "power": 0.55,
+   "drum": "left"
+  },
+  {
+   "beat": 28,
+   "power": 0.75,
+   "drum": "both"
+  },
+  {
+   "beat": 29,
+   "power": 0.5,
+   "drum": "left"
+  },
+  {
+   "beat": 29.5,
+   "power": 0.5,
+   "drum": "right"
+  },
+  {
+   "beat": 30,
+   "power": 0.7,
+   "drum": "both"
+  },
+  {
+   "beat": 31,
+   "power": 0.55,
+   "drum": "right"
+  },
+  {
+   "beat": 31.25,
+   "power": 0.55,
+   "drum": "left"
+  },
+  {
+   "beat": 31.5,
+   "power": 0.6,
+   "drum": "right"
+  },
+  {
+   "beat": 31.75,
+   "power": 0.6,
+   "drum": "left"
+  }
+ ]
+}

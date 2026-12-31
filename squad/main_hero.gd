@@ -16,7 +16,11 @@ func _ready() -> void:
 	drummer.scale = Vector2.ONE * SIZE
 	drummer.show_behind_parent = true
 	add_child(drummer)
-	Events.run_started.connect(drummer.start)
+	drummer.change = Items.with_worn
+	Events.run_started.connect(func() -> void:
+		_dress()
+		drummer.start())
+	Events.state_changed.connect(_dress)
 	Events.run_ended.connect(func(_victory: bool) -> void: drummer.stop())
 	Events.hideout_entered.connect(drummer.stop)
 	Events.enemy_leaked.connect(func(_id: String, bite: int) -> void:
@@ -26,6 +30,13 @@ func _ready() -> void:
 		SquadEffect.popup(arena, position, "−%d" % bite, Color("ff6a5a"), 24, 1.0))
 
 
+## Надетые вещи решают, какая играет музыка и что даёт «тудун».
+func _dress() -> void:
+	var effect := Items.beat_effect()
+	drummer.effect_id = drummer.effects.default if effect == "" else effect
+	drummer.set_track(Items.demon().get("track", ""))
+
+
 func _process(delta: float) -> void:
 	_hurt = move_toward(_hurt, 0, delta * 2.5)
 	drummer.modulate = Color.WHITE.lerp(Color("ff5a4a"), _hurt)
@@ -33,7 +44,7 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
-	var share: float = GameState.hero_hp / Data.heroes.main_hero.hp
+	var share := minf(float(GameState.hero_hp) / GameState.hero_max_hp(), 1)
 	Look.bar(self, BAR, share, Color("e8434d").lerp(Color("52c45e"), share))
 	draw_string_outline(ThemeDB.fallback_font, BAR.position + Vector2(0, 18), str(GameState.hero_hp), HORIZONTAL_ALIGNMENT_CENTER, BAR.size.x, 20, 6, Color("160b12"))
 	draw_string(ThemeDB.fallback_font, BAR.position + Vector2(0, 18), str(GameState.hero_hp), HORIZONTAL_ALIGNMENT_CENTER, BAR.size.x, 20, Color("fff6dd"))

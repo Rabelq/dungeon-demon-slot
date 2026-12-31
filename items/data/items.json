@@ -65,9 +65,9 @@
       "main": { "attack_speed": 0.1 }, "buffs": ["attack_speed", "strength", "luck"] }
   },
   "demons": {
-    "inferno": { "name": "Инферно", "effect": "inferno", "track": "inferno", "fx": "fire" },
-    "abyss": { "name": "Бездна", "effect": "abyss", "track": "abyss", "fx": "ice" },
-    "storm": { "name": "Гроза", "effect": "storm", "track": "storm", "fx": "lightning" }
+    "inferno": { "name": "Инферно", "effect": "inferno", "track": "inferno", "fx": "fire", "color": "#ff6a2a", "tint": "#ffb49a" },
+    "abyss": { "name": "Бездна", "effect": "abyss", "track": "abyss", "fx": "ice", "color": "#4ad0ff", "tint": "#86b4e6" },
+    "storm": { "name": "Гроза", "effect": "storm", "track": "storm", "fx": "lightning", "color": "#c79bff", "tint": "#a596d8" }
   },
   "drops": {
     "_о_шансах": "Доля от 1 за одного убитого. Проверка от самой редкой к обычной, выпадает не больше одной вещи. tier_growth: во сколько раз шанс больше с каждым тиром карты. Вещи с bosses падают только с этих боссов.",

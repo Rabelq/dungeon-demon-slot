@@ -182,6 +182,9 @@ static func move(from: Array, to: Array) -> bool:
 	var item := at(from)
 	put(from, at(to))
 	put(to, item)
+	if GameState.phase != GameState.Phase.HIDEOUT:
+		# Снял на карте одежду со здоровьем: лишнее здоровье не остаётся.
+		GameState.hero_hp = mini(GameState.hero_hp, GameState.hero_max_hp())
 	Events.state_changed.emit()
 	return true
 

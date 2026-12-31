@@ -13,7 +13,12 @@ var hits: Array
 
 
 func _init() -> void:
-	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(PATH))
+	read(PATH)
+
+
+## Взять другую разметку. Полоска бита и часы держат этот же объект, менять их не нужно.
+func read(path: String) -> void:
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
 	bpm = data.bpm
 	offset = data.offset
 	cycle = data.cycle_beats

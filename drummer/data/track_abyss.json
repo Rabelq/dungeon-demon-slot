@@ -1,0 +1,165 @@
+{
+ "_о_файле": "Собрано drummer/music/make_demon_tracks.py, руками не править.",
+ "bpm": 88,
+ "offset": 0.0,
+ "cycle_beats": 16,
+ "phases": [
+  {
+   "id": "calm",
+   "from": 0,
+   "name": "Затишье"
+  },
+  {
+   "id": "build",
+   "from": 4,
+   "name": "Бит нарастает"
+  },
+  {
+   "id": "signal",
+   "from": 10,
+   "name": "Тун-тун-тун..."
+  },
+  {
+   "id": "buff",
+   "from": 12,
+   "name": "ТУДУН!"
+  }
+ ],
+ "hits": [
+  {
+   "beat": 0,
+   "power": 0.3,
+   "drum": "left"
+  },
+  {
+   "beat": 2,
+   "power": 0.25,
+   "drum": "right"
+  },
+  {
+   "beat": 3.5,
+   "power": 0.2,
+   "drum": "left"
+  },
+  {
+   "beat": 4,
+   "power": 0.35,
+   "drum": "right"
+  },
+  {
+   "beat": 4.75,
+   "power": 0.38,
+   "drum": "left"
+  },
+  {
+   "beat": 5.5,
+   "power": 0.41,
+   "drum": "right"
+  },
+  {
+   "beat": 6,
+   "power": 0.43,
+   "drum": "left"
+  },
+  {
+   "beat": 7,
+   "power": 0.47,
+   "drum": "right"
+  },
+  {
+   "beat": 7.5,
+   "power": 0.49,
+   "drum": "left"
+  },
+  {
+   "beat": 8,
+   "power": 0.51,
+   "drum": "right"
+  },
+  {
+   "beat": 8.5,
+   "power": 0.53,
+   "drum": "left"
+  },
+  {
+   "beat": 9,
+   "power": 0.55,
+   "drum": "right"
+  },
+  {
+   "beat": 9.25,
+   "power": 0.5599999999999999,
+   "drum": "left"
+  },
+  {
+   "beat": 9.5,
+   "power": 0.57,
+   "drum": "right"
+  },
+  {
+   "beat": 9.75,
+   "power": 0.58,
+   "drum": "left"
+  },
+  {
+   "beat": 10.0,
+   "power": 0.8,
+   "drum": "left",
+   "word": "ТУН"
+  },
+  {
+   "beat": 10.5,
+   "power": 0.85,
+   "drum": "right",
+   "word": "ТУН"
+  },
+  {
+   "beat": 11.0,
+   "power": 0.9,
+   "drum": "left",
+   "word": "ТУН"
+  },
+  {
+   "beat": 11.75,
+   "power": 0.8,
+   "drum": "right",
+   "word": "ТУ"
+  },
+  {
+   "beat": 12.0,
+   "power": 1.0,
+   "drum": "both",
+   "word": "ДУН!"
+  },
+  {
+   "beat": 12.75,
+   "power": 0.5,
+   "drum": "right"
+  },
+  {
+   "beat": 13.5,
+   "power": 0.55,
+   "drum": "left"
+  },
+  {
+   "beat": 14,
+   "power": 0.8,
+   "drum": "both"
+  },
+  {
+   "beat": 14.75,
+   "power": 0.5,
+   "drum": "left"
+  },
+  {
+   "beat": 15,
+   "power": 0.55,
+   "drum": "right"
+  },
+  {
+   "beat": 15.5,
+   "power": 0.7,
+   "drum": "both"
+  }
+ ]
+}

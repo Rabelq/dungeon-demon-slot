@@ -20,6 +20,8 @@ const WORD_SHAKE := 0.45  ## «Тун» трясёт слабее, чем «ду
 
 var effects: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(EFFECTS_PATH))
 var effect_id: String = effects.default  ## Сменить можно в любой момент, подействует со следующего «тудун».
+var change := Callable()  ## Вещи героя: берёт эффект и возвращает его с добавками. Можно не задавать.
+var track := ""  ## Музыка демонической вещи, пусто: обычная.
 var chart := BeatChart.new()
 var clock := BeatClock.new()
 var buffed := false
@@ -47,6 +49,19 @@ func start(from_beat := 0.0) -> void:
 	stop()
 	clock.start(from_beat)
 	_last_beat = from_beat - 0.001
+
+
+## Сменить музыку вместе с разметкой: drummer/data/track_<id>.json и drummer/music/<id>.ogg. Пусто: обычная.
+func set_track(id: String) -> void:
+	if id == track:
+		return
+	var playing := clock.is_running()
+	stop()
+	track = id
+	chart.read(BeatChart.PATH if id == "" else "res://drummer/data/track_%s.json" % id)
+	clock.set_track(BeatClock.TRACK if id == "" else "res://drummer/music/%s.ogg" % id)
+	if playing:
+		start()
 
 
 func stop() -> void:
@@ -101,6 +116,8 @@ func _set_buffed(on: bool) -> void:
 	if on:
 		var left := chart.phase_end(_phase) - fposmod(_last_beat, chart.cycle)
 		var effect: Dictionary = effects.effects[effect_id]
+		if change.is_valid():
+			effect = change.call(effect)
 		Events.beat_dropped.emit(effect)
 		Events.beat_buff_started.emit(float(effect.strength), chart.to_seconds(left))
 	else:

@@ -24,6 +24,7 @@ var map_mods: Dictionary = {}  ## Намазанные карты: { карта:
 var stash: Array[Dictionary] = []
 var bag: Array[Dictionary] = []
 var worn: Dictionary = {}
+var run_items: Array[Dictionary] = []  ## Что нашли на этой карте, для итога.
 
 # Меняет только отряд. Сначала места на поле, затем ячейки внизу. Пустое место: {}.
 # Воин: { warrior, substance, tier, worth }, правила в squad/units.gd.
@@ -63,6 +64,7 @@ func start_run(new_difficulty: int) -> void:
 	phase = Phase.PREP
 	wave = 1
 	run_gold = 0
+	run_items.clear()
 	victory = false
 	slot_busy = false
 	hero_hp = hero_max_hp()

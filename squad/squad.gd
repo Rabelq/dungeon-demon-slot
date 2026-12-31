@@ -9,6 +9,7 @@ extends Node
 var beat := 0.0
 var beat_speed := 0.0  ## Добавки от вещей героя сверх бафа, действуют, пока он идёт.
 var beat_damage := 0.0
+var beat_on := false  ## Баф идёт. Сила может быть и 0, если вещь даёт только скорость или урон.
 
 var _towers := {}  ## Место на поле: башня.
 var hero := MainHero.new()
@@ -32,7 +33,7 @@ func _ready() -> void:
 		beat_speed = effect.get("attack_speed", 0.0)
 		beat_damage = effect.get("damage", 0.0))
 	Events.beat_buff_started.connect(func(strength: float, _duration: float) -> void: _set_beat(strength))
-	Events.beat_buff_ended.connect(_set_beat.bind(0.0))
+	Events.beat_buff_ended.connect(_end_beat)
 
 
 ## Пока идёт волна, тех, кто уже стоит на поле, не трогают. Новых из ячеек ставить можно.
@@ -150,7 +151,7 @@ func _sync() -> void:
 
 
 func _reset() -> void:
-	beat = 0
+	_end_beat()
 	for tower: Tower in _towers.values():
 		tower.queue_free()
 	_towers.clear()
@@ -159,12 +160,16 @@ func _reset() -> void:
 
 func _set_beat(strength: float) -> void:
 	beat = strength
-	if strength > 0:
-		for tower: Tower in _towers.values():
-			tower.volley()
-	if strength == 0:
-		beat_speed = 0
-		beat_damage = 0
+	beat_on = true
+	for tower: Tower in _towers.values():
+		tower.volley()
+
+
+func _end_beat() -> void:
+	beat = 0
+	beat_on = false
+	beat_speed = 0
+	beat_damage = 0
 
 
 func _play(player: AudioStreamPlayer) -> void:
