@@ -19,6 +19,7 @@ var device := MapDevice.new()
 var portal := HideoutPortal.new()
 var spots: Array[HideoutSpot] = []
 
+var _panels := {}  ## Окна других частей: { место: Control }, открываются через open().
 var _goal: HideoutSpot  ## К кому герой идёт после клика.
 var _fresh_maps: Array[String] = []  ## Открылись после последней победы, игрок их ещё не видел.
 var _won_tar := 0  ## Дёготь за последнюю победу, для подсказки.
@@ -55,6 +56,10 @@ func open(spot: HideoutSpot) -> void:
 		_fresh_maps = []
 		_won_tar = 0
 		return
+	var panel := _panel(spot)
+	if panel != null:
+		panel.open()
+		return
 	%WindowTitle.text = spot.info.title
 	%WindowLine.text = spot.info.line
 	%WindowGold.visible = spot.id == "mechanic"
@@ -71,7 +76,14 @@ func choose_map(id: String) -> void:
 
 
 func has_window() -> bool:
-	return window.visible or atlas.visible
+	return window.visible or atlas.visible or _panels.values().any(func(panel: Control) -> bool: return panel.visible)
+
+
+func close_windows() -> void:
+	window.hide()
+	atlas.hide()
+	for panel: Control in _panels.values():
+		panel.hide()
 
 
 ## Место, до которого герой уже дотягивается.
@@ -97,6 +109,17 @@ func _add_spot(spot: HideoutSpot, id: String, info: Dictionary) -> void:
 	things.add_child(spot)
 
 
+## Своё окно места: сцена из ключа window в hideout.json. Корень Control на весь экран с методом open().
+## Сцены ещё нет, значит окно не готово, и место показывает текст soon.
+func _panel(spot: HideoutSpot) -> Control:
+	var path: String = spot.info.get("window", "")
+	if not _panels.has(spot.id) and path != "" and ResourceLoader.exists(path):
+		_panels[spot.id] = load(path).instantiate()
+		_panels[spot.id].hide()
+		add_child(_panels[spot.id])
+	return _panels.get(spot.id)
+
+
 func _enter() -> void:
 	hero.stop()
 	hero.position = HideoutRoom.point(Data.hideout.hero.start)
@@ -104,8 +127,7 @@ func _enter() -> void:
 	_held = false
 	portal.hide()
 	device.active = false
-	window.hide()
-	atlas.hide()
+	close_windows()
 	Atlas.refresh_levels()
 	_refresh()
 
@@ -157,8 +179,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		if has_window():
 			if event.physical_keycode in [KEY_ESCAPE, KEY_E]:
-				window.hide()
-				atlas.hide()
+				close_windows()
 		elif event.physical_keycode == KEY_E and near_spot() != null:
 			open(near_spot())
 

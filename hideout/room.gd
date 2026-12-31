@@ -105,7 +105,6 @@ func _draw() -> void:
 	_draw_carpet()
 	for x in [90, 440, 840, 1190]:
 		_draw_lamp(Vector2(x, 112))
-	_draw_card_table(point(Data.hideout.decor_obstacles[0].at))
 	# Тень по краям, чтобы взгляд держался в центре.
 	for i in 10:
 		draw_rect(Rect2(0, 0, 1280, 720).grow(-i * 7), Color(0.03, 0.0, 0.02, 0.16 - i * 0.015), false, 7)
@@ -166,16 +165,3 @@ func _draw_lamp(at: Vector2) -> void:
 	draw_rect(Rect2(at.x - 3, at.y - 4, 6, 26), GOLD.darkened(0.3))
 	draw_colored_polygon([at + Vector2(-16, 0), at + Vector2(16, 0), at + Vector2(10, -28), at + Vector2(-10, -28)], Color("ffcf7a"))
 	draw_colored_polygon([at + Vector2(-16, 0), at + Vector2(16, 0), at + Vector2(14, -7), at + Vector2(-14, -7)], Color("ff8a4a"))
-
-
-func _draw_card_table(at: Vector2) -> void:
-	draw_colored_polygon(ellipse(at + Vector2(0, 26), Vector2(108, 52)), Color(0, 0, 0, 0.4))
-	draw_colored_polygon(ellipse(at + Vector2(0, 10), Vector2(100, 48)), Color("3b1a14"))
-	draw_colored_polygon(ellipse(at + Vector2(0, -6), Vector2(100, 48)), Color("7a3b22"))
-	draw_colored_polygon(ellipse(at + Vector2(0, -6), Vector2(88, 40)), Color("1f5a43"))
-	for i in 4:
-		var card := at + Vector2(-44 + i * 22, -10 + absf(i - 1.5) * 4)
-		draw_rect(Rect2(card, Vector2(16, 22)), Color("f6e6c8"))
-		_draw_diamond(card + Vector2(8, 11), 6, Color("b82733") if i % 2 == 0 else DARK)
-	for i in 5:
-		draw_colored_polygon(ellipse(at + Vector2(58, 4 - i * 5), Vector2(11, 5), 20), Color("b82733") if i % 2 == 0 else GOLD)

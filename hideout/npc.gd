@@ -9,6 +9,10 @@ func _draw() -> void:
 	draw_colored_polygon(HideoutRoom.ellipse(Vector2(0, 14), Vector2(118, 34)), Color(0, 0, 0, 0.35))
 	HideoutRoom.glow(self, Vector2(0, 0), Vector2(150, 70), Color(Color(info.color), 0.55 if highlighted else 0.3))
 	match id:
+		"stash":
+			_draw_chest(Vector2.ZERO, 1.4)
+			draw_title(Vector2(0, 42))
+			return
 		"mechanic":
 			_draw_slot_machine(Vector2(-62, 6))
 			_draw_crate(Vector2(68, 8))
