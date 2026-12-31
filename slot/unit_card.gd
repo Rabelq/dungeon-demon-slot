@@ -21,7 +21,7 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), SymbolArt.DARK)
 	var unit := _new if _looked.is_empty() else _looked
 	if unit.is_empty():
-		var help := "Стихия и баф дают вещество: огонь и молния это плазма, вода и яд это кислота.\n\nПеретащи воина на такого же воина: их вещества сплавятся в новое. Плохие тоже: из двух слабых выходит редкость.\n\nТри совсем одинаковых сами сливаются в тир выше."
+		var help := "Стихия и баф дают вещество: огонь и молния это плазма, вода и яд это кислота.\n\nПеретащи воина на такого же воина: их вещества сплавятся в новое. Плохие тоже: из двух слабых выходит редкость.\n\nТри одинаковых воина одной стихии сами сливаются в тир выше, и на поле тоже."
 		draw_multiline_string(font, Vector2(10, 22), help, HORIZONTAL_ALIGNMENT_LEFT, size.x - 20, 13, -1, SymbolArt.CREAM)
 		return
 	var stats := Units.stats(unit)
